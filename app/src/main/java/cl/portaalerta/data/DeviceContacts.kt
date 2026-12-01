@@ -23,7 +23,7 @@ object DeviceContacts {
             while (c.moveToNext()) {
                 val number = c.getString(numIdx).orEmpty().trim()
                 val key = Contact.waNumber(number, countryCode)
-                if (key.isNotEmpty() && key !in out) {
+                if (number.count { it.isDigit() } >= 8 && key.isNotEmpty() && key !in out) {
                     out[key] = DeviceContact(c.getString(nameIdx).orEmpty().ifBlank { number }, number, key)
                 }
             }

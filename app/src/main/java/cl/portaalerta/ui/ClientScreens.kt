@@ -45,10 +45,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.filled.Share
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,14 +88,18 @@ fun ClientEditScreen(vm: MainViewModel, id: Long?) {
 
 @Composable
 private fun ClientForm(vm: MainViewModel, initial: Client?) {
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var phone by remember { mutableStateOf(initial?.phone.orEmpty()) }
-    var carrier by remember { mutableStateOf(initial?.currentCarrier.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var phone by rememberSaveable { mutableStateOf(initial?.phone.orEmpty()) }
+    var carrier by rememberSaveable { mutableStateOf(initial?.currentCarrier.orEmpty()) }
     var otherCarrier by remember {
         mutableStateOf(initial?.currentCarrier.orEmpty().isNotBlank() && Carriers.find(initial?.currentCarrier.orEmpty()) == null)
     }
-    var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
-    val valid = name.isNotBlank() && phone.count { it.isDigit() } >= 8
+    var plan by rememberSaveable { mutableStateOf(initial?.plan.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    val cc = vm.settings.countryCode
+    val duplicate = remember(phone) { vm.findDuplicate(phone, initial?.id ?: 0L) }
+    var saving by remember { mutableStateOf(false) }
+    val valid = name.isNotBlank() && phone.count { it.isDigit() } >= 8 && duplicate == null && !saving
 
     Scaffold(
         topBar = {
@@ -110,11 +118,15 @@ private fun ClientForm(vm: MainViewModel, initial: Client?) {
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+
             OutlinedTextField(name, { name = it }, label = { Text("Nombre *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
             OutlinedTextField(
                 phone, { phone = it }, label = { Text("Teléfono / WhatsApp *") },
                 placeholder = { Text("9 1234 5678") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                isError = duplicate != null,
+                supportingText = { duplicate?.let { Text("Ya existe ${it.name} con este número") } },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             Text("Compañía actual", style = MaterialTheme.typography.titleSmall)
@@ -131,23 +143,26 @@ private fun ClientForm(vm: MainViewModel, initial: Client?) {
                 },
             )
             if (otherCarrier) {
-                OutlinedTextField(
+    
+            OutlinedTextField(
                     carrier, { carrier = it }, label = { Text("Nombre de la compañía") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
             }
-            OutlinedTextField(
-                notes, { notes = it }, label = { Text("Notas") },
-                minLines = 3, modifier = Modifier.fillMaxWidth(),
-            )
+
+            OutlinedTextField(plan, { plan = it }, label = { Text("Plan actual / ofrecido") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(notes, { notes = it }, label = { Text("Notas") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Button(
                 enabled = valid,
                 onClick = {
+                    val local = Contact.normalizeLocal(phone, cc)
+                    val cleanPhone = if (Contact.isCompleteLocal(local, cc)) Contact.pretty(local, cc) else phone.trim()
                     val c = (initial ?: Client(name = "", phone = "")).copy(
-                        name = name.trim(), phone = phone.trim(), currentCarrier = carrier.trim(),
+                        name = name.trim(), phone = cleanPhone, currentCarrier = carrier.trim(), plan = plan.trim(),
                         notes = notes.trim(),
                     )
-                    vm.saveClient(c) { savedId ->
+                    saving = true
+                    vm.saveClient(c, onError = { saving = false }) { savedId ->
                         if (initial == null) vm.replaceTop(Screen.ClientDetail(savedId)) else vm.pop()
                     }
                 },
@@ -160,7 +175,14 @@ private fun ClientForm(vm: MainViewModel, initial: Client?) {
 @Composable
 fun ClientDetailScreen(vm: MainViewModel, id: Long) {
     val ctx = LocalContext.current
-    val client by remember(id) { vm.clientFlow(id) }.collectAsState(initial = null)
+    val clientState by produceState<Pair<Boolean, Client?>>(false to null, id) {
+        vm.clientFlow(id).collect { value = true to it }
+    }
+    val client = clientState.second
+    val clientLoaded = clientState.first
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Ficha de un cliente que ya no existe (borrado, notificación antigua): se vuelve atrás en vez de girar para siempre.
+    LaunchedEffect(clientLoaded, client) { if (clientLoaded && client == null) vm.pop() }
     val followups by remember(id) { vm.followupsFor(id) }.collectAsState(initial = emptyList())
     var confirmDelete by remember { mutableStateOf(false) }
     var followupToDelete by remember { mutableStateOf<Followup?>(null) }
@@ -180,6 +202,20 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        scope.launch {
+                            val text = vm.clientDataText(id) ?: return@launch
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                            ctx.startActivity(
+                                android.content.Intent.createChooser(send, "Entregar datos del cliente")
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }) {
+                        Icon(Icons.Default.Share, contentDescription = "Entregar sus datos")
+                    }
                     IconButton(onClick = { vm.push(Screen.ClientEdit(id)) }) {
                         Icon(Icons.Default.Edit, contentDescription = "Editar")
                     }
@@ -211,6 +247,7 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
                                 Text(c.currentCarrier)
                             }
                         }
+                        if (c.plan.isNotBlank()) Text("Plan: ${c.plan}", style = MaterialTheme.typography.bodyMedium)
                         if (c.notes.isNotBlank()) Text(c.notes, style = MaterialTheme.typography.bodySmall)
                         Row(
                             Modifier.padding(top = 8.dp),
@@ -293,6 +330,7 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
                     settings = vm.settings,
                     showClientName = false,
                     onDone = { doneTarget = f },
+                    onStageChange = { stage -> vm.updateStage(f, stage) },
                     extraActions = {
                         if (f.status == FollowupStatus.DONE) {
                             TextButton(onClick = { vm.reopen(f) }) { Text("Reabrir") }

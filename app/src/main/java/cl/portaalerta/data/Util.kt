@@ -31,6 +31,7 @@ object Contact {
     /** Deja solo dígitos con código de país: "9 1234 5678" -> "56912345678". */
     fun waNumber(raw: String, countryCode: String): String {
         val digits = raw.filter { it.isDigit() }
+        if (digits.isEmpty()) return ""
         if (raw.trim().startsWith("+")) return digits
         val local = digits.trimStart('0')
         return if (local.startsWith(countryCode) && local.length >= countryCode.length + 8) {
@@ -91,7 +92,7 @@ object Contact {
 
 object Templates {
     const val PLACEHOLDERS =
-        "{nombre} {nombre_completo} {vendedor} {tienda} {compania} {detalle} {fecha}"
+        "{nombre} {nombre_completo} {vendedor} {tienda} {compania} {plan} {detalle} {fecha}"
 
     fun render(template: String, client: Client, f: Followup?, s: AppSettings): String =
         template

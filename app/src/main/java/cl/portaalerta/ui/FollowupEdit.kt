@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +94,7 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
     var months by remember { mutableIntStateOf(initial?.months ?: settings.months(startType)) }
     var lead by remember { mutableIntStateOf(initial?.leadDays ?: settings.leadDays(startType)) }
     var detail by remember { mutableStateOf(initial?.detail.orEmpty()) }
+    var saving by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -203,7 +205,7 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
             }
 
             Button(
-                enabled = selectedClient != null,
+                enabled = selectedClient != null && !saving,
                 onClick = {
                     val cid = selectedClient
                     if (cid != null) {
@@ -220,7 +222,8 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
                             leadDays = lead,
                             detail = detail.trim(),
                         )
-                        vm.saveFollowup(f) { vm.pop() }
+                        saving = true
+                        vm.saveFollowup(f, onError = { saving = false }) { vm.pop() }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

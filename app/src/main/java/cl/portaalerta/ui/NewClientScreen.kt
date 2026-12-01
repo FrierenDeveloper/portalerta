@@ -82,7 +82,7 @@ interface NewClientHost {
     val months: Int
     val draft: NewClientDraft
     val clients: StateFlow<List<Client>>
-    fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?)
+    fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?, onError: () -> Unit)
     fun scanChip()
     fun openClient(id: Long)
 
@@ -96,11 +96,16 @@ class VmNewClientHost(private val vm: MainViewModel) : NewClientHost {
     override val draft get() = vm.newClientDraft
     override val clients get() = vm.clients
 
-    override fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?) {
-        vm.saveClient(client) { clientId ->
-            fun finish() {
-                chip?.let { vm.saveScan(ChipScan(iccid = it.iccid, clientId = clientId), it.tempPath) { } }
-                vm.finishNewClient(clientId)
+    override fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?, onError: () -> Unit) {
+        vm.saveClient(client, onError = onError) { clientId ->
+            // El cliente ya quedó guardado: si falla el chip o el recordatorio se avisa, pero se sigue a su ficha.
+            fun finish() = vm.finishNewClient(clientId)
+            fun saveChipThenFinish() {
+                if (chip == null) {
+                    finish()
+                } else {
+                    vm.saveScan(ChipScan(iccid = chip.iccid, clientId = clientId), chip.tempPath, onError = { finish() }) { finish() }
+                }
             }
             if (followup != null) {
                 val f = Followup(
@@ -111,9 +116,9 @@ class VmNewClientHost(private val vm: MainViewModel) : NewClientHost {
                     dueDate = followup.due,
                     leadDays = followup.leadDays,
                 )
-                vm.saveFollowup(f) { finish() }
+                vm.saveFollowup(f, onError = { saveChipThenFinish() }) { saveChipThenFinish() }
             } else {
-                finish()
+                saveChipThenFinish()
             }
         }
     }
@@ -199,7 +204,7 @@ fun NewClientScreen(host: NewClientHost) {
             null
         }
         val chip = if (d.chipIccid.isNotBlank()) ChipDraft(d.chipIccid, d.chipPath) else null
-        host.save(client, followup, chip)
+        host.save(client, followup, chip) { saving = false }
     }
 
     Scaffold(
@@ -230,7 +235,7 @@ fun NewClientScreen(host: NewClientHost) {
                 when (step) {
                     0 -> Button(
                         onClick = { d.step = 1 },
-                        enabled = d.name.isNotBlank() && phoneOk,
+                        enabled = d.name.isNotBlank() && phoneOk && duplicate == null,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Siguiente") }
                     1 -> if (d.otherMode) {
@@ -311,7 +316,7 @@ fun NewClientScreen(host: NewClientHost) {
                             ),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Este número ya está guardado", style = MaterialTheme.typography.titleSmall)
+                                Text("Este número ya está guardado: no se crea otro cliente", style = MaterialTheme.typography.titleSmall)
                                 Text("${dup.name} · ${dup.phone}")
                                 TextButton(onClick = { host.openClient(dup.id) }) { Text("Abrir su ficha") }
                             }

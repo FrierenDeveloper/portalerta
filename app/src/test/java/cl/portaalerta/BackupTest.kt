@@ -10,7 +10,7 @@ import cl.portaalerta.data.FollowupOutcome
 import cl.portaalerta.data.FollowupStatus
 import cl.portaalerta.data.FollowupType
 import cl.portaalerta.data.InvalidBackupException
-import cl.portaalerta.data.WrongPasswordException
+import cl.portaalerta.data.PortabilityStage; import cl.portaalerta.data.WrongPasswordException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,9 +66,9 @@ class BackupTest {
     @Test
     fun codecRoundTrip() {
         val bundle = BackupBundle(
-            clients = listOf(Client(id = 3, name = "Valentina Cruz", phone = "+56 9 8123 4567", currentCarrier = "Claro", notes = "tarde", createdAt = 1L)),
+            clients = listOf(Client(id = 3, name = "Valentina Cruz", phone = "+56 9 8123 4567", currentCarrier = "Claro", plan = "Plan M 50GB", notes = "tarde", createdAt = 1L)),
             followups = listOf(
-                Followup(id = 9, clientId = 3, type = FollowupType.PORTABILITY, baseDate = 20000, months = 4, dueDate = 20120, leadDays = 7, detail = "x"),
+                Followup(id = 9, clientId = 3, type = FollowupType.PORTABILITY, baseDate = 20000, months = 4, dueDate = 20120, leadDays = 7, detail = "x", stage = PortabilityStage.WAITING_CAP),
                 Followup(
                     id = 10, clientId = 3, type = FollowupType.INSURANCE, baseDate = 1, months = 1, dueDate = 31, leadDays = 3,
                     status = FollowupStatus.DONE, outcome = FollowupOutcome.REJECTED, doneAt = 123456L,
@@ -95,5 +95,19 @@ class BackupTest {
         val bundle = BackupBundle(listOf(Client(id = 1, name = "Ana", phone = "+56 9 1111 2222", createdAt = 5L)), emptyList(), emptyList(), emptyMap())
         val file = BackupCrypto.seal(pw, BackupCodec.encode(bundle), fast)
         assertEquals(bundle.clients, BackupCodec.decode(BackupCrypto.open(pw, file)).clients)
+    }
+
+    @Test
+    fun settingsTravelInBackup() {
+        val settings = org.json.JSONObject().put("seller", "Ana").put("store", "Sucursal Centro")
+        val back = BackupCodec.decode(BackupCodec.encode(BackupBundle(emptyList(), emptyList(), emptyList(), emptyMap(), settings)))
+        assertEquals("Ana", back.settings?.getString("seller"))
+        assertEquals("Sucursal Centro", back.settings?.getString("store"))
+    }
+
+    @Test
+    fun backupWithoutSettingsDecodesWithNull() {
+        val back = BackupCodec.decode(BackupCodec.encode(BackupBundle(emptyList(), emptyList(), emptyList(), emptyMap())))
+        assertNull(back.settings)
     }
 }

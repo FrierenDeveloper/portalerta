@@ -1,6 +1,7 @@
 package cl.portaalerta.data
 
 import android.content.Context
+import org.json.JSONObject
 
 object DefaultTemplates {
     const val PORTABILITY =
@@ -53,6 +54,36 @@ class AppSettings(context: Context) {
     fun months(type: FollowupType): Int = p.getInt("months_${type.name}", type.defaultMonths)
     fun setMonths(type: FollowupType, months: Int) =
         p.edit().putInt("months_${type.name}", months.coerceIn(1, 36)).apply()
+
+    /** Meses sin actividad tras los que se ofrece borrar a un cliente (política de retención). */
+    var retentionMonths: Int
+        get() = p.getInt("retention", 24)
+        set(v) = p.edit().putInt("retention", v.coerceIn(6, 120)).apply()
+
+    /** Ajustes que viajan en el respaldo (nombre, tienda, plazos, plantillas...). */
+    fun toJson(): JSONObject = JSONObject()
+        .put("seller", sellerName).put("store", storeName).put("cc", countryCode)
+        .put("hour", notifyHour).put("goal", monthlyGoal).put("retention", retentionMonths)
+        .also { o ->
+            FollowupType.values().forEach { t ->
+                o.put("lead_${t.name}", leadDays(t)).put("months_${t.name}", months(t)).put("tpl_${t.name}", template(t))
+            }
+        }
+
+    /** Aplica ajustes de un respaldo. Ignora lo que falte o no sea válido. */
+    fun applyJson(o: JSONObject) {
+        if (o.has("seller")) sellerName = o.optString("seller")
+        if (o.has("store")) storeName = o.optString("store")
+        o.optString("cc").takeIf { it.isNotBlank() }?.let { countryCode = it }
+        if (o.has("hour")) notifyHour = o.optInt("hour", notifyHour)
+        if (o.has("goal")) monthlyGoal = o.optInt("goal", monthlyGoal)
+        if (o.has("retention")) retentionMonths = o.optInt("retention", retentionMonths)
+        FollowupType.values().forEach { t ->
+            if (o.has("lead_${t.name}")) setLeadDays(t, o.optInt("lead_${t.name}", leadDays(t)))
+            if (o.has("months_${t.name}")) setMonths(t, o.optInt("months_${t.name}", months(t)))
+            o.optString("tpl_${t.name}").takeIf { it.isNotBlank() }?.let { setTemplate(t, it) }
+        }
+    }
 
     fun template(type: FollowupType): String = str("tpl_${type.name}", DefaultTemplates.forType(type))
     fun setTemplate(type: FollowupType, text: String) =

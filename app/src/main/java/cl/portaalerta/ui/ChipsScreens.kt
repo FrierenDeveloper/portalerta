@@ -113,6 +113,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private val thumbCache = android.util.LruCache<String, ImageBitmap>(24)
 
+/** Olvida las miniaturas descifradas (al borrar fotos o clientes no deben quedar en memoria). */
+fun clearPhotoCache() = thumbCache.evictAll()
+
 @Composable
 fun PhotoThumb(path: String?, size: Dp, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -537,7 +540,7 @@ fun ChipResultScreen(vm: MainViewModel, screen: Screen.ChipResult) {
                 onClick = {
                     saved.set(true)
                     val scan = (existing ?: ChipScan(iccid = iccid)).copy(iccid = iccid, clientId = clientId, note = note.trim())
-                    vm.saveScan(scan, screen.tempPath) { vm.pop() }
+                    vm.saveScan(scan, screen.tempPath, onError = { saved.set(false) }) { vm.pop() }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Guardar") }

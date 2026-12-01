@@ -123,6 +123,11 @@ fun ImportScreen(vm: MainViewModel) {
                         Text("Crear recordatorio de portabilidad", Modifier.weight(1f))
                         Switch(checked = createReminder, onCheckedChange = { createReminder = it })
                     }
+                    Text(
+                        "Se leen tus contactos solo para que elijas cuáles importar; nada sale del teléfono. Solo se importan celulares que aún no existen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (createReminder) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Fecha base para todos", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -175,7 +180,7 @@ fun ImportScreen(vm: MainViewModel) {
                             leadingContent = {
                                 Checkbox(
                                     checked = checked,
-                                    enabled = !exists,
+                                    enabled = !exists && mobile,
                                     onCheckedChange = { selected = if (it) selected + c.key else selected - c.key },
                                 )
                             },
@@ -187,7 +192,7 @@ fun ImportScreen(vm: MainViewModel) {
                                     !mobile -> Text("Fijo", style = MaterialTheme.typography.labelMedium)
                                 }
                             },
-                            modifier = Modifier.clickable(enabled = !exists) {
+                            modifier = Modifier.clickable(enabled = !exists && mobile) {
                                 selected = if (checked) selected - c.key else selected + c.key
                             },
                         )

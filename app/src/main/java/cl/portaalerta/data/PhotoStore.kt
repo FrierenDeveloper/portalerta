@@ -61,12 +61,23 @@ object PhotoStore {
 
     /** Mueve una foto temporal a su lugar definitivo y devuelve la ruta nueva. */
     fun promote(ctx: Context, tmp: File): String {
-        val dest = File(dir(ctx), "chip_${System.currentTimeMillis()}.enc")
-        return if (tmp.renameTo(dest)) dest.path else tmp.path
+        val dest = File(dir(ctx), "chip_${System.nanoTime()}.enc")
+        if (tmp.renameTo(dest)) return dest.path
+        return runCatching {
+            tmp.copyTo(dest, overwrite = true)
+            tmp.delete()
+            dest.path
+        }.getOrElse { throw java.io.IOException("No se pudo guardar la foto", it) }
     }
 
     fun delete(path: String?) {
         if (path != null) runCatching { File(path).delete() }
+    }
+
+    /** Borra TODAS las fotos (también huérfanas y temporales). Se usa en "borrar todos los datos". */
+    fun deleteAll(ctx: Context) {
+        runCatching { dir(ctx).deleteRecursively() }
+        ctx.cacheDir.listFiles { f -> f.name.startsWith("raw_") }?.forEach { it.delete() }
     }
 
     /** Borra temporales y fotos crudas abandonados (más de una hora). */
