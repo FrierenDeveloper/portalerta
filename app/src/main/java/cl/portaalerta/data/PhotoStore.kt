@@ -2,13 +2,8 @@ package cl.portaalerta.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
-import androidx.exifinterface.media.ExifInterface
-import java.io.ByteArrayInputStream
 import java.io.File
-import kotlin.math.max
 
 /**
  * Fotos de chips. Todas se guardan CIFRADAS (AES-256-GCM) en la carpeta privada de la app:
@@ -30,7 +25,8 @@ object PhotoStore {
     /** Cifra la foto cruda de la cámara y borra la original. */
     fun sealRaw(ctx: Context, raw: File): File? = try {
         val out = newTempFile(ctx)
-        out.writeBytes(PhotoCrypto.encrypt(key(ctx), raw.readBytes()))
+        val bytes = raw.readBytes()
+        out.writeBytes(PhotoCrypto.encrypt(key(ctx), PhotoCodec.shrink(bytes) ?: bytes))
         out
     } catch (e: Exception) {
         null
@@ -43,7 +39,7 @@ object PhotoStore {
         return try {
             val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
             val out = newTempFile(ctx)
-            out.writeBytes(PhotoCrypto.encrypt(key(ctx), bytes))
+            out.writeBytes(PhotoCrypto.encrypt(key(ctx), PhotoCodec.shrink(bytes) ?: bytes))
             out
         } catch (e: Exception) {
             null
@@ -74,6 +70,49 @@ object PhotoStore {
         if (path != null) runCatching { File(path).delete() }
     }
 
+    /**
+     * Reduce las fotos ya guardadas (de antes de que se comprimieran al capturarlas). Cada archivo se reemplaza
+     * de forma atómica, así que una falla a medias no deja fotos dañadas. Devuelve (fotos reducidas, bytes ahorrados, fallas).
+     */
+    fun shrinkExisting(ctx: Context): Triple<Int, Long, Int> {
+        val k = key(ctx)
+        var done = 0
+        var saved = 0L
+        var failed = 0
+        val files = dir(ctx).listFiles { f -> f.isFile && f.name.startsWith("chip_") && f.name.endsWith(".enc") } ?: return Triple(0, 0L, 0)
+        for (file in files) {
+            val tmp = File(file.parentFile, file.name + ".new")
+            try {
+                val encrypted = file.readBytes()
+                val plain = PhotoCrypto.decrypt(k, encrypted)
+                if (!PhotoCodec.needsShrink(plain)) continue
+                val small = PhotoCodec.shrink(plain) ?: continue
+                val sealed = PhotoCrypto.encrypt(k, small)
+                if (sealed.size >= encrypted.size) continue
+                tmp.writeBytes(sealed)
+                java.nio.file.Files.move(
+                    tmp.toPath(), file.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                )
+                done++
+                saved += encrypted.size - sealed.size
+            } catch (e: Exception) {
+                failed++
+            } finally {
+                if (tmp.exists()) tmp.delete()
+            }
+        }
+        return Triple(done, saved, failed)
+    }
+
+    /** Corre [shrinkExisting] una sola vez (o hasta que termine sin fallas). */
+    fun shrinkExistingOnce(ctx: Context) {
+        val prefs = ctx.applicationContext.getSharedPreferences("migrations", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("photos_shrunk_v1", false)) return
+        val (_, _, failed) = shrinkExisting(ctx)
+        if (failed == 0) prefs.edit().putBoolean("photos_shrunk_v1", true).apply()
+    }
+
     /** Borra TODAS las fotos (también huérfanas y temporales). Se usa en "borrar todos los datos". */
     fun deleteAll(ctx: Context) {
         runCatching { dir(ctx).deleteRecursively() }
@@ -94,26 +133,6 @@ object PhotoStore {
         } catch (e: Exception) {
             return null
         }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0) return null
-        var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxPx) sample *= 2
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-            ?: return null
-        val degrees = when (
-            runCatching {
-                ExifInterface(ByteArrayInputStream(bytes))
-                    .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-        ) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
-        }
-        if (degrees == 0f) return bmp
-        val m = Matrix().apply { postRotate(degrees) }
-        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        return PhotoCodec.decode(bytes, maxPx)
     }
 }

@@ -229,7 +229,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { PhotoStore.cleanTmp(ctx) }
+        viewModelScope.launch(Dispatchers.IO) {
+            PhotoStore.cleanTmp(ctx)
+            // Reduce las fotos guardadas antes de que se comprimieran; si algo falla se reintenta en el próximo arranque.
+            runCatching { PhotoStore.shrinkExistingOnce(ctx) }
+        }
     }
 
     fun clientFlow(id: Long): Flow<Client?> = dao.clientFlow(id)
