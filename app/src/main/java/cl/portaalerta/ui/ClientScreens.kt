@@ -316,10 +316,10 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
             }
             if (followups.isEmpty()) {
                 item {
-                    Text(
-                        "Sin recordatorios. Agrega una portabilidad (alarma a los 4 meses) o un seguro (1 mes).",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    InfoNote(
+                        summary = "Sin recordatorios todavía",
+                        title = "Portabilidad o seguro",
+                        body = "Agrega una portabilidad o un seguro con los botones de arriba.\n\nEn una portabilidad eliges el día en que el cliente puede portarse; si no lo sabes, puedes calcularlo desde la fecha de contrato (4 meses por defecto).\n\nEn un seguro eliges la fecha de compra o inicio y el plazo es de 1 mes por defecto. Los plazos se cambian en Ajustes.",
                     )
                 }
             }

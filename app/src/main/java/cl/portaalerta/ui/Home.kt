@@ -331,12 +331,11 @@ private fun InsuranceTab(vm: MainViewModel, padding: PaddingValues) {
         onDismiss = { doneTarget = null },
     )
     Column(Modifier.fillMaxSize().padding(padding)) {
-        Text(
-            "Cada seguro tiene su cuenta regresiva. Cuando se cumple el plazo (por defecto 1 mes) " +
-                "te llega la alarma con acceso directo a WhatsApp.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        InfoNote(
+            summary = "Cuenta regresiva de cada seguro",
+            title = "Seguros del equipo",
+            body = "Cada seguro tiene su cuenta regresiva.\n\nCuando se cumple el plazo (por defecto 1 mes) te llega la alarma con acceso directo a WhatsApp.",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         if (list.isEmpty()) {
             EmptyState("No hay seguros en cuenta regresiva.\nToca “Nuevo seguro” para agregar uno.")
@@ -411,6 +410,11 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
 
         HorizontalDivider()
         Text("Alarmas", style = MaterialTheme.typography.titleSmall)
+        InfoNote(
+            summary = "Cuándo y cómo suenan los avisos",
+            title = "Alarmas",
+            body = "Cada recordatorio programa una alarma el día del vencimiento y, si el aviso previo es mayor que 0, otra ese número de días antes, a la hora que elijas.\n\nLas alarmas usan el sistema de alarmas de Android, pensado para llegar a su hora.\n\nSi por algún motivo un aviso de hoy no llegó (por ejemplo, el teléfono estaba apagado a esa hora), la app lo emite apenas vuelve a funcionar ese mismo día.\n\nLos días que marques en el modo no molestar, los avisos llegan sin sonido.",
+        )
         Stepper("Hora de la alarma", hour, 0..23, "h") { hour = it }
         Stepper("Portabilidad: plazo", portMonths, 1..24, "meses") { portMonths = it }
         Stepper("Portabilidad: avisar antes", portLead, 0..30, "días") { portLead = it }
@@ -418,32 +422,18 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
         Stepper("Seguro: avisar antes", insLead, 0..30, "días") { insLead = it }
         Stepper("Meta mensual de cierres", goal, 1..200, "cierres") { goal = it }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Scheduler.canScheduleExact(ctx)) {
-            Text(
-                "Para que las alarmas suenen a la hora exacta, permite “Alarmas y recordatorios” para esta app.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-            OutlinedButton(onClick = {
-                ctx.startActivity(
-                    Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }) { Text("Permitir alarmas exactas") }
-        }
-        Text(
-            "Tip: en Xiaomi, Samsung, Huawei y similares desactiva el ahorro de batería para esta app " +
-                "si las alarmas no suenan.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+
+        HorizontalDivider()
+        Text("Seguridad y avisos", style = MaterialTheme.typography.titleSmall)
+        SecuritySection(vm)
+        QuietDaysSection(vm)
 
         HorizontalDivider()
         Text("Mensajes de WhatsApp por defecto", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Variables: ${Templates.PLACEHOLDERS}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        InfoNote(
+            summary = "Puedes usar variables como {nombre}",
+            title = "Variables del mensaje",
+            body = "Variables disponibles: ${Templates.PLACEHOLDERS}\n\nLa app las reemplaza por los datos reales del cliente al armar el mensaje de WhatsApp.",
         )
         OutlinedTextField(
             tplPort, { tplPort = it }, label = { Text("Portabilidad a WOM") },
@@ -485,10 +475,10 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
         HorizontalDivider()
         Text("Respaldo", style = MaterialTheme.typography.titleSmall)
         EncryptedBackupSection(vm)
-        Text(
-            "El CSV no va cifrado: cualquiera que lo reciba puede leer todos tus clientes. Úsalo solo para Excel.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        InfoNote(
+            summary = "El CSV no va cifrado",
+            title = "Exportar CSV",
+            body = "El archivo CSV no va cifrado: cualquiera que lo reciba puede leer todos tus clientes.\n\nÚsalo solo para abrirlo en Excel y bórralo después. Para pasar tus datos a otro teléfono usa el respaldo cifrado.",
         )
         OutlinedButton(
             onClick = {

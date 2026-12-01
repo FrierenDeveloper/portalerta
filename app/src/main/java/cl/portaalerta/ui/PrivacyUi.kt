@@ -26,17 +26,24 @@ import cl.portaalerta.MainViewModel
 import cl.portaalerta.data.Client
 import kotlinx.coroutines.launch
 
-private val PRIVACY_NOTICE = """
+private val PRIVACY_BODY = """
 PortaAlerta guarda en ESTE teléfono los datos de tus clientes: nombre, teléfono, compañía, notas, recordatorios y, si tú lo decides, fotos de chips.
 
 • Para qué: solo para recordarte cuándo contactarlos (portabilidad, seguros). No se usan para otra cosa.
 • Dónde: nada sale del teléfono. La app no tiene permiso de internet. La base de datos y las fotos van cifradas.
 • Quién los ve: solo tú. Si compartes un CSV o un respaldo, tú decides con quién.
 • Tus clientes pueden pedirte ver, corregir o borrar sus datos: en la ficha de cada cliente tienes "Entregar sus datos" y "Eliminar".
-• Retención: los clientes sin actividad por el plazo que fijes aquí se pueden revisar y borrar.
+• Retención: los clientes sin actividad por más de {MESES} meses se pueden revisar y borrar.
 • Si pierdes o cambias el teléfono, tus datos quedan protegidos por el cifrado; restaura solo con tu respaldo y su contraseña.
 • Si sospechas que alguien accedió a tus datos, borra el respaldo compartido, cambia la contraseña de futuros respaldos y avisa a tus clientes y a tu empleador según corresponda.
 """.trimIndent()
+
+/** Texto del aviso, con el responsable y su contacto al principio (o una advertencia si aún no están definidos). */
+private fun privacyNotice(s: cl.portaalerta.data.AppSettings): String {
+    val who = s.responsibleName.trim().ifBlank { "(sin definir: se configura en Ajustes > Privacidad)" }
+    val contact = s.responsibleContact.trim().ifBlank { "(sin definir)" }
+    return "Responsable de los datos: $who\nContacto para ver, corregir o borrar tus datos: $contact\n\n" + PRIVACY_BODY.replace("{MESES}", s.retentionMonths.toString())
+}
 
 /** Privacidad y datos: aviso, retención por inactividad y borrado total (Ley 21.719). */
 @Composable
@@ -48,12 +55,38 @@ fun PrivacySection(vm: MainViewModel) {
     var confirmAll by remember { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
 
+    var respName by remember(vm.settings.responsibleName) { mutableStateOf(vm.settings.responsibleName) }
+    var respContact by remember(vm.settings.responsibleContact) { mutableStateOf(vm.settings.responsibleContact) }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoNote(
+            summary = "Quién figura en el aviso de privacidad",
+            title = "Responsable de los datos",
+            body = "El responsable es la empresa o persona que decide para qué se usan los datos de los clientes.\n\n" +
+                "Su nombre y su contacto (un correo o un teléfono) aparecen al principio del aviso de privacidad y en los datos que entregas a un cliente, para que sepa a quién pedir ver, corregir o borrar su información.\n\n" +
+                "Escribe aquí lo que defina tu empresa. Mientras esté vacío, el aviso dice “sin definir”.",
+        )
+        OutlinedTextField(
+            respName,
+            { respName = it.replace('\n', ' ').take(120); vm.settings.responsibleName = respName },
+            label = { Text("Responsable (empresa o persona)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            respContact,
+            { respContact = it.replace('\n', ' ').take(120); vm.settings.responsibleContact = respContact },
+            label = { Text("Contacto (correo o teléfono)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         OutlinedButton(onClick = { showNotice = true }, modifier = Modifier.fillMaxWidth()) { Text("Aviso de privacidad") }
-        Text(
-            "Retención: revisa los clientes sin actividad ni recordatorios abiertos hace más de este plazo.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        InfoNote(
+            summary = "Revisar clientes sin actividad",
+            title = "Retención de datos",
+            body = "No conviene guardar datos de clientes para siempre.\n\n" +
+                "Esta opción lista a los clientes que no tienen recordatorios abiertos ni actividad hace más de los meses que indiques (24 por defecto). Antes de borrar verás la lista completa.\n\n" +
+                "Al borrar un cliente se eliminan también sus recordatorios, chips y fotos. No se puede deshacer.",
         )
         OutlinedTextField(
             months,
@@ -81,7 +114,7 @@ fun PrivacySection(vm: MainViewModel) {
         AlertDialog(
             onDismissRequest = { showNotice = false },
             title = { Text("Aviso de privacidad") },
-            text = { Text(PRIVACY_NOTICE, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
+            text = { Text(privacyNotice(vm.settings), Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { showNotice = false }) { Text("Cerrar") } },
         )
     }
@@ -95,10 +128,11 @@ fun PrivacySection(vm: MainViewModel) {
                     if (list.isEmpty()) {
                         "Ningún cliente supera ese plazo sin actividad."
                     } else {
-                        list.take(8).joinToString("\n") { "• ${it.name}" } +
-                            (if (list.size > 8) "\n… y ${list.size - 8} más" else "") +
+                        // Se muestran todos, con scroll: no se borra a nadie que el usuario no haya visto.
+                        list.joinToString("\n") { "• ${it.name}" } +
                             "\n\nSe borrarán también sus recordatorios, chips y fotos. No se puede deshacer."
                     },
+                    Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {

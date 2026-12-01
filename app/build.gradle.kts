@@ -19,7 +19,8 @@ android {
         versionCode = build
         versionName = "1.2.$build"
         // Solo teléfonos (ARM de 64 y 32 bits): reduce el tamaño del APK.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        // -Pemulator agrega x86_64 para probar en el emulador de Android Studio (el APK final sigue siendo solo ARM).
+        ndk { abiFilters += if (project.hasProperty("emulator")) listOf("x86_64", "arm64-v8a") else listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Llave de firma: el CI la recibe por secretos de GitHub (nunca en el repositorio, que es público).
@@ -66,6 +67,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+    // Bloqueo de la app con huella, patrón o PIN del teléfono.
+    implementation("androidx.biometric:biometric:1.1.0")
 
     implementation(platform("androidx.compose:compose-bom:2024.09.03"))
     implementation("androidx.compose.ui:ui")

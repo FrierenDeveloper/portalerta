@@ -123,10 +123,10 @@ fun ImportScreen(vm: MainViewModel) {
                         Text("Crear recordatorio de portabilidad", Modifier.weight(1f))
                         Switch(checked = createReminder, onCheckedChange = { createReminder = it })
                     }
-                    Text(
-                        "Se leen tus contactos solo para que elijas cuáles importar; nada sale del teléfono. Solo se importan celulares que aún no existen.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    InfoNote(
+                        summary = "Solo celulares que aún no existen",
+                        title = "Importar contactos",
+                        body = "La app lee tus contactos solo para que elijas cuáles importar; nada sale del teléfono.\n\nSolo se importan celulares que todavía no están en PortaAlerta. Los teléfonos fijos y los repetidos se omiten.",
                     )
                     if (createReminder) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

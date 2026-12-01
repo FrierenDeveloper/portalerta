@@ -5,7 +5,7 @@ Todo funciona **sin internet** y los datos quedan **cifrados en el teléfono** d
 
 ## Qué hace
 
-- **Alta de cliente en 3 pasos**: nombre y teléfono, compañía con un toque (Entel, Movistar, Claro, WOM, Virgin, Mundo, VTR, Simple u otra) y la fecha exacta en que puede portarse.
+- **Alta de cliente en 4 pasos**: nombre y teléfono, compañía con un toque (Entel, Movistar, Claro, WOM, Virgin, Mundo, VTR, Simple, GTD u otra), la fecha exacta en que puede portarse y el chip (opcional).
 - **Agenda** por urgencia (atrasados, para contactar ahora, próximos) en lista o calendario, con contadores.
 - **Alarmas** a la hora elegida, con aviso previo y el día exacto; botones para escribir por WhatsApp o llamar.
 - **WhatsApp en un toque** con tu mensaje por defecto personalizable (`{nombre}`, `{vendedor}`, `{tienda}`, `{compania}`, `{detalle}`, `{fecha}`).
@@ -25,7 +25,7 @@ Todo funciona **sin internet** y los datos quedan **cifrados en el teléfono** d
 - **Respaldo cifrado** con una contraseña elegida por la persona (PBKDF2-HMAC-SHA256 + AES-256-GCM). Sin la contraseña no se puede abrir.
 - Versión final no depurable; el CI lo verifica.
 
-Límites: no hay bloqueo propio de la app (quien abra la app con el teléfono desbloqueado ve los datos), y los datos no se sincronizan entre teléfonos.
+Seguridad: la app se puede bloquear con la huella, el patrón o el PIN del teléfono (Ajustes > Seguridad y avisos). Límite: los datos no se sincronizan entre teléfonos.
 
 ## Instalar
 
@@ -33,7 +33,7 @@ Requiere **Android 8.0 o superior**.
 
 1. En GitHub: **Actions → Build APK →** última ejecución exitosa **→ artefacto `PortaAlerta-apk`**.
 2. Descomprimir e instalar `app-release.apk` (Android pedirá permitir instalar apps de esta fuente).
-3. Aceptar el permiso de notificaciones y, en Android 12 o superior, "Alarmas y recordatorios". En Xiaomi, Samsung, Huawei y similares, desactivar el ahorro de batería para la app.
+3. Aceptar el permiso de notificaciones. Las alarmas usan el tipo "alarma de reloj" de Android, que llega a su hora incluso con el ahorro de batería; si un aviso de hoy no llegó (por ejemplo, el teléfono estaba apagado), la app lo emite al volver a funcionar ese mismo día.
 
 ## Compilar
 
