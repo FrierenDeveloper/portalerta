@@ -6,7 +6,7 @@ Documento para retomar el proyecto sin releer todo el código. Léelo primero.
 App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telefonía en Chile. Registra clientes, calcula cuándo pueden portarse, avisa con alarmas y permite contactar por WhatsApp con un mensaje listo. Incluye lector de chips (ICCID) con la cámara y fotos de chips cifradas.
 
 - Paquete: `cl.portaalerta` · versión `1.2.<build>` · minSdk 26 (Android 8.0)
-- Rama de trabajo: `ccr-22f0ce33-7bglze` (repo `FrierenDeveloper/taverndroid-opencode-go`)
+- Rama de trabajo: `ccr-22f0ce33-7bglze` (repo `FrierenDeveloper/portalerta`)
 
 ## Decisiones de diseño (no cambiar sin hablarlo)
 - **Datos solo en el teléfono.** Sin Firebase ni sincronización. Firebase quedó preparado pero inerte (`docs/EQUIPO_FIREBASE.md`, `firebase/firestore.rules`).
@@ -28,7 +28,7 @@ App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telef
   - `data/Data.kt`: entidades Room (Client, Followup, ChipScan), AppDatabase v3.
   - `Alarms.kt`: AlarmManager y notificaciones.
   - `ui/Summary.kt`, `ui/Calendar.kt`, `ui/Home.kt`, `ui/FollowupEdit.kt`, `ui/ClientScreens.kt`, `ui/ImportScreen.kt`: resto de pantallas.
-- `app/src/main/res/drawable-nodpi/logo_*.png`: logos oficiales (Entel, Movistar, Claro, WOM, VTR recortado a símbolo, GTD). Faltan Virgin, Mundo y Simple (ver `docs/LOGOS.md`).
+- `app/src/main/res/drawable-nodpi/logo_*.png`: logos oficiales (Entel, Movistar, Claro, WOM, VTR recortado a símbolo, GTD, Virgin, Mundo). Falta Simple (ver `docs/LOGOS.md`).
 - `app/src/test/java/cl/portaalerta/`: `LogicTest`, `CryptoTest`, `BackupTest`; `screens/FlujoAltaScreens.kt` son capturas (Roborazzi), excluidas salvo con `-Pscreens`.
 - `.github/workflows/android.yml`:
   - Job `build`: tests, APK release, guardas del manifest, lint, artefacto `PortaAlerta-apk`.
@@ -43,12 +43,14 @@ No hay SDK en el contenedor. La compilación y las pruebas corren en GitHub Acti
 Las capturas y la presentación del proyecto (PPTX, DOCX, videos) viven en el escritorio de trabajo, no en el repo.
 
 ## Pendientes
-- **Del usuario:** dejar el repo privado; crear los secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; borrar el release de TavernDroid.
+- **Del usuario:** dejar el repo privado; crear los secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; ~~borrar el release de TavernDroid~~ (hecho).
 - **Sin firma propia:** el build usa la clave de depuración, que cambia por run. Hay que desinstalar antes de instalar una versión nueva hasta tener los secretos.
-- **Logos:** Virgin, Mundo y Simple (archivos PNG 512×512 transparentes en `drawable-nodpi`, con el nombre `logo_<key>`).
+- **Logos:** Simple (archivo PNG 512×512 transparentes en `drawable-nodpi`, con el nombre `logo_<key>`).
 - **Entel:** su logo se ve pequeño en insignias de 28 dp; se puede subir a 36 dp.
 - **Nunca probado en un teléfono real.** Antes de usarlo con clientes: instalar el APK, probar alarmas y el lector de chips, y revisar el ahorro de batería de Xiaomi/Samsung.
-- **Cumplimiento (Ley 21.719, vigente desde el 1 de dic. 2026 salvo postergación):** falta aviso de privacidad en la app, procedimiento para borrar o entregar datos de un cliente, plazo de retención y procedimiento de filtraciones. Ver la conversación con el usuario.
+- **Cumplimiento (Ley 21.719):** hecho en la app: aviso de privacidad, entregar datos de un cliente, retención por inactividad y borrar todo (Ajustes > Privacidad; ver `docs/PRIVACIDAD.md`). Falta definir al responsable del tratamiento, publicar su contacto en el aviso y revisarlo con asesoría legal.
+- **Sin compilar:** los cambios de 2026-12-01 (claves perdidas, privacidad, respaldo con ajustes, duplicados, errores de guardado, caché de fotos) se escribieron sin Android SDK. Compilar y correr los tests antes de confiar en ellos.
+- **Modo equipo (Firebase):** no está implementado, solo reglas y docs.
 
 ## Qué NO hacer
 - No agregar permiso de internet, analytics ni SDKs que envíen datos.

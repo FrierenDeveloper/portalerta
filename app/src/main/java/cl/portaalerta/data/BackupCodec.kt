@@ -14,6 +14,7 @@ data class BackupBundle(
     val followups: List<Followup>,
     val scans: List<ChipScan>,
     val photos: Map<Long, ByteArray>,
+    val settings: JSONObject? = null,
 )
 
 /** Convierte el contenido a un ZIP en memoria (data.json + fotos) y de vuelta. Se cifra aparte con [BackupCrypto]. */
@@ -26,7 +27,8 @@ object BackupCodec {
             b.clients.forEach { c ->
                 arr.put(
                     JSONObject().put("id", c.id).put("name", c.name).put("phone", c.phone)
-                        .put("carrier", c.currentCarrier).put("notes", c.notes).put("createdAt", c.createdAt),
+                        .put("carrier", c.currentCarrier).put("plan", c.plan).put("notes", c.notes)
+                        .put("createdAt", c.createdAt),
                 )
             }
         })
@@ -36,7 +38,8 @@ object BackupCodec {
                     JSONObject().put("id", f.id).put("clientId", f.clientId).put("type", f.type.name)
                         .put("baseDate", f.baseDate).put("months", f.months).put("dueDate", f.dueDate)
                         .put("leadDays", f.leadDays).put("detail", f.detail).put("status", f.status.name)
-                        .put("outcome", f.outcome?.name ?: JSONObject.NULL).put("doneAt", f.doneAt ?: JSONObject.NULL),
+                        .put("outcome", f.outcome?.name ?: JSONObject.NULL).put("doneAt", f.doneAt ?: JSONObject.NULL)
+                        .put("stage", f.stage?.name ?: JSONObject.NULL),
                 )
             }
         })
@@ -48,6 +51,7 @@ object BackupCodec {
                 )
             }
         })
+        b.settings?.let { root.put("settings", it) }
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("data.json"))
@@ -62,7 +66,14 @@ object BackupCodec {
         return out.toByteArray()
     }
 
-    fun decode(zipBytes: ByteArray): BackupBundle {
+    fun decode(zipBytes: ByteArray): BackupBundle =
+        try {
+            decodeUnchecked(zipBytes)
+        } catch (e: org.json.JSONException) {
+            throw InvalidBackupException("Respaldo dañado")
+        }
+
+    private fun decodeUnchecked(zipBytes: ByteArray): BackupBundle {
         var json: String? = null
         val photos = HashMap<Long, ByteArray>()
         var total = 0L
@@ -90,8 +101,8 @@ object BackupCodec {
         val clients = root.getJSONArray("clients").objects().map {
             Client(
                 id = it.getLong("id"), name = it.getString("name"), phone = it.getString("phone"),
-                currentCarrier = it.optString("carrier", ""), notes = it.optString("notes", ""),
-                createdAt = it.optLong("createdAt", System.currentTimeMillis()),
+                currentCarrier = it.optString("carrier", ""), plan = it.optString("plan", ""),
+                notes = it.optString("notes", ""), createdAt = it.optLong("createdAt", System.currentTimeMillis()),
             )
         }
         val followups = root.getJSONArray("followups").objects().mapNotNull {
@@ -103,6 +114,7 @@ object BackupCodec {
                 leadDays = it.getInt("leadDays"), detail = it.optString("detail", ""), status = status,
                 outcome = if (it.isNull("outcome")) null else runCatching { FollowupOutcome.valueOf(it.getString("outcome")) }.getOrNull(),
                 doneAt = if (it.isNull("doneAt")) null else it.getLong("doneAt"),
+                stage = if (!it.has("stage") || it.isNull("stage")) null else runCatching { PortabilityStage.valueOf(it.getString("stage")) }.getOrNull(),
             )
         }
         val scans = root.getJSONArray("scans").objects().map {
@@ -112,7 +124,7 @@ object BackupCodec {
                 note = it.optString("note", ""), createdAt = it.optLong("createdAt", System.currentTimeMillis()),
             )
         }
-        return BackupBundle(clients, followups, scans, photos)
+        return BackupBundle(clients, followups, scans, photos, root.optJSONObject("settings"))
     }
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }

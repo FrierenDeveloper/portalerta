@@ -35,7 +35,7 @@ class FlujoAltaScreens {
         override val countryCode = "56"
         override val months = 4
         override val clients: StateFlow<List<Client>> = MutableStateFlow(existing)
-        override fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?) {}
+        override fun save(client: Client, followup: FollowupDraft?, chip: ChipDraft?, onError: () -> Unit) {}
         override fun scanChip() {}
         override fun openClient(id: Long) {}
         override fun exit() {}

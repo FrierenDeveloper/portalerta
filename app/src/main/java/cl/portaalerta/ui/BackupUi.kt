@@ -69,7 +69,11 @@ fun EncryptedBackupSection(vm: MainViewModel) {
                 clearPassword()
                 busy = false
                 message = result.fold(
-                    onSuccess = { "Respaldo guardado con $it clientes.\n\nGuarda bien tu contraseña: sin ella nadie puede abrirlo, ni siquiera tú." },
+                    onSuccess = {
+                        "Respaldo guardado con ${it.clients} clientes." +
+                            (if (it.photosSkipped > 0) "\nSe omitieron ${it.photosSkipped} fotos para no pasar el tamaño máximo del respaldo." else "") +
+                            "\n\nGuarda bien tu contraseña: sin ella nadie puede abrirlo, ni siquiera tú."
+                    },
                     onFailure = { "No se pudo guardar el respaldo: ${it.message}" },
                 )
             }
@@ -181,7 +185,8 @@ fun EncryptedBackupSection(vm: MainViewModel) {
                                 message = result.fold(
                                     onSuccess = {
                                         "Listo: se restauraron ${it.clients} clientes, ${it.followups} recordatorios y ${it.chips} chips." +
-                                            if (it.skipped > 0) "\n${it.skipped} clientes ya existían y se omitieron." else ""
+                                            (if (it.skipped > 0) "\n${it.skipped} clientes ya existían y se omitieron." else "") +
+                                            (if (it.settingsRestored) "\nSe restauraron también tus ajustes y plantillas." else "")
                                     },
                                     onFailure = {
                                         when (it) {

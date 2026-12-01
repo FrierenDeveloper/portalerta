@@ -117,4 +117,10 @@ class PhoneTest {
         // el formato guardado se vuelve a leer bien para WhatsApp
         assertEquals("56981234567", Contact.waNumber(Contact.pretty("981234567", "56"), "56"))
     }
+
+    @Test
+    fun waNumber_emptyOrNoDigitsGivesEmptyKey() {
+        assertEquals("", Contact.waNumber("", "56"))
+        assertEquals("", Contact.waNumber("  -  ", "56"))
+    }
 }

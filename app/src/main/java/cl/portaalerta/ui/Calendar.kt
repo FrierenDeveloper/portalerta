@@ -69,7 +69,7 @@ private fun dayState(list: List<AgendaItem>, today: Long): DayState {
 fun CalendarView(vm: MainViewModel, onDone: (Followup) -> Unit) {
     val items by vm.allItems.collectAsState()
     val cs = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
     var monthOffset by vm::calendarOffset
     var selected by vm::calendarSelected
 
@@ -161,6 +161,7 @@ fun CalendarView(vm: MainViewModel, onDone: (Followup) -> Unit) {
                     settings = vm.settings,
                     onClick = { vm.push(Screen.ClientDetail(item.client.id)) },
                     onDone = { onDone(item.followup) },
+                    onStageChange = { stage -> vm.updateStage(item.followup, stage) },
                 )
             }
         }

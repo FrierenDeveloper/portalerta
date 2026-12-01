@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, ccr-22f0ce33-7bglze]
+    branches: [main, ccr-22f0ce33-7bglze, privacidad-y-respaldo]
   pull_request:
   workflow_dispatch:
 
@@ -45,14 +45,22 @@ jobs:
 
       - name: Verificar permisos del APK final
         run: |
-          f=$(find app/build -path '*merged_manifests/release*' -name AndroidManifest.xml | head -1)
+          set -euo pipefail
+          f=$(find app/build -path '*merged_manifest*release*' -name AndroidManifest.xml | head -1)
+          if [ -z "$f" ]; then
+            echo "::error::No se encontró el manifiesto fusionado de release"; exit 1
+          fi
           echo "Manifiesto: $f"
           grep -hE "uses-permission|debuggable|allowBackup" "$f" | sed 's/^ *//' | sort -u
-          # La app es 100 % sin conexión. Con el modo equipo (app/google-services.json) este control se omite.
-          if [ ! -f app/google-services.json ]; then
-            if grep -q "permission.INTERNET" "$f"; then
-              echo "::error::El APK declara el permiso INTERNET"; exit 1
+          # La app es 100 % sin conexión: ni INTERNET ni ACCESS_NETWORK_STATE. Cuando se implemente el modo equipo
+          # (Firebase) habrá que cambiar esta guarda a propósito, en el mismo commit.
+          for p in INTERNET ACCESS_NETWORK_STATE; do
+            if grep -q "permission.$p" "$f"; then
+              echo "::error::El APK declara el permiso $p"; exit 1
             fi
+          done
+          if git ls-files --error-unmatch app/google-services.json >/dev/null 2>&1; then
+            echo "::error::app/google-services.json no debe estar en el repositorio"; exit 1
           fi
           if ! grep -q 'allowBackup="false"' "$f"; then
             echo "::error::El respaldo de Android debe estar desactivado"; exit 1

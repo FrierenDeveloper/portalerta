@@ -246,6 +246,7 @@ private fun AgendaList(vm: MainViewModel, onDone: (Followup) -> Unit) {
                 settings = settings,
                 onClick = { vm.push(Screen.ClientDetail(item.client.id)) },
                 onDone = { onDone(item.followup) },
+                onStageChange = { stage -> vm.updateStage(item.followup, stage) },
             )
         }
         section("Atrasados", overdue, card)
@@ -479,6 +480,7 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
         OutlinedButton(onClick = { vm.push(Screen.Photos) }, modifier = Modifier.fillMaxWidth()) {
             Text("Fotos y chips guardados")
         }
+        PrivacySection(vm)
 
         HorizontalDivider()
         Text("Respaldo", style = MaterialTheme.typography.titleSmall)

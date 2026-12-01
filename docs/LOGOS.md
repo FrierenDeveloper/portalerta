@@ -11,8 +11,8 @@ La app muestra el **logo oficial** de cada compañía cuando existe el archivo `
 | WOM | `logo_wom.png` | incluido |
 | VTR | `logo_vtr.png` | incluido (solo el símbolo, sin el texto "vtr.com") |
 | GTD | `logo_gtd.png` | incluido |
-| Virgin | `logo_virgin.png` | pendiente (insignia de color) |
-| Mundo | `logo_mundo.png` | pendiente (insignia de color) |
+| Virgin | `logo_virgin.png` | incluido |
+| Mundo | `logo_mundo.png` | incluido |
 | Simple | `logo_simple.png` | pendiente (insignia de color) |
 
 Cómo se prepararon: cada logo se centra en un lienzo cuadrado de 512×512 px, con fondo transparente y sin deformarlo.

@@ -4,11 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,10 +19,14 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +36,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +58,7 @@ import cl.portaalerta.data.Followup
 import cl.portaalerta.data.FollowupOutcome
 import cl.portaalerta.data.FollowupStatus
 import cl.portaalerta.data.FollowupType
+import cl.portaalerta.data.PortabilityStage
 import cl.portaalerta.data.Templates
 import java.time.LocalDate
 
@@ -58,6 +66,27 @@ import java.time.LocalDate
 fun AppRoot(vm: MainViewModel) {
     val screen = vm.stack.last()
     BackHandler(enabled = vm.stack.size > 1) { vm.pop() }
+    if (vm.keysLost) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Se perdió la clave de cifrado") },
+            text = {
+                Text(
+                    "Este teléfono ya no puede abrir los datos o fotos guardados antes (la clave de seguridad cambió o se perdió). " +
+                        "Lo anterior no se puede recuperar. Si tienes un respaldo cifrado, restáuralo desde Ajustes > Respaldo.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.acknowledgeKeysLost() }) { Text("Entendido") } },
+        )
+    }
+    vm.saveError?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { vm.saveError = null },
+            title = { Text("No se guardó") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { vm.saveError = null }) { Text("Entendido") } },
+        )
+    }
     vm.purgePrompt?.let { p ->
         AlertDialog(
             onDismissRequest = { vm.purgePrompt = null },
@@ -138,6 +167,7 @@ fun FollowupCard(
     showClientName: Boolean = true,
     onClick: (() -> Unit)? = null,
     onDone: (() -> Unit)? = null,
+    onStageChange: ((PortabilityStage) -> Unit)? = null,
     extraActions: @Composable RowScope.() -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -150,6 +180,8 @@ fun FollowupCard(
         days <= f.leadDays -> cs.primaryContainer
         else -> cs.surfaceVariant.copy(alpha = 0.5f)
     }
+    var stageMenu by remember { mutableStateOf(false) }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = container),
         modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
@@ -173,6 +205,27 @@ fun FollowupCard(
             if (f.detail.isNotBlank()) Text(f.detail, style = MaterialTheme.typography.bodyMedium)
             val state = if (done) "Completado" else Dates.relative(days).replaceFirstChar { it.uppercase() }
             Text("${Dates.format(f.dueDate)} · $state", style = MaterialTheme.typography.bodyMedium)
+            if (f.type == FollowupType.PORTABILITY && !done && onStageChange != null) {
+                Box {
+                    AssistChip(
+                        onClick = { stageMenu = true },
+                        label = { Text("Etapa: ${(f.stage ?: PortabilityStage.TO_CONTACT).label}") },
+                    )
+                    DropdownMenu(expanded = stageMenu, onDismissRequest = { stageMenu = false }) {
+                        PortabilityStage.entries.forEach { st ->
+                            DropdownMenuItem(
+                                text = { Text(st.label) },
+                                onClick = {
+                                    stageMenu = false
+                                    onStageChange(st)
+                                },
+                            )
+                        }
+                    }
+                }
+            } else if (f.stage != null && f.type == FollowupType.PORTABILITY) {
+                Text("Etapa: ${f.stage.label}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
             if (!done && days > f.leadDays && f.leadDays > 0) {
                 Text(
                     "Te aviso desde el ${Dates.format(f.dueDate - f.leadDays)}",

@@ -14,6 +14,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
@@ -30,6 +32,14 @@ enum class FollowupOutcome(val label: String, val hint: String) {
     CLOSED("Cerrado", "Se portó o contrató"),
     REJECTED("No le interesó", "Lo descartó"),
     NO_ANSWER("Sin respuesta", "No contestó"),
+}
+
+/** Etapa intermedia de una portabilidad en curso. */
+enum class PortabilityStage(val label: String) {
+    TO_CONTACT("Por contactar"),
+    WAITING_CAP("Esperando CAP"),
+    IN_PORTABILITY("En portabilidad"),
+    ACTIVATED("Portado / Activado"),
 }
 
 @Entity(tableName = "clients")
@@ -73,6 +83,8 @@ data class Followup(
     val outcome: FollowupOutcome? = null,
     /** Momento (epoch millis) en que se marcó como hecho. */
     val doneAt: Long? = null,
+    /** Etapa de seguimiento para portabilidades (opcional). */
+    val stage: PortabilityStage? = null,
 )
 
 /** Chip leído con el lector. La foto vive solo en el almacenamiento privado de la app. */
@@ -181,7 +193,7 @@ interface AppDao {
     suspend fun deleteFollowup(f: Followup)
 }
 
-@Database(entities = [Client::class, Followup::class, ChipScan::class], version = 3, exportSchema = false)
+@Database(entities = [Client::class, Followup::class, ChipScan::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
@@ -192,6 +204,12 @@ abstract class AppDatabase : RoomDatabase() {
         /** Base nueva y cifrada. La anterior (sin cifrar, solo de pruebas) se elimina. */
         private const val DB_NAME = "portaalerta_secure.db"
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE followups ADD COLUMN stage TEXT")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: build(context.applicationContext).also { instance = it }
@@ -200,11 +218,12 @@ abstract class AppDatabase : RoomDatabase() {
         private fun build(ctx: Context): AppDatabase {
             System.loadLibrary("sqlcipher")
             ctx.deleteDatabase("portaalerta.db")
-            // Si la clave se perdió, lo que hubiera en la base ya no se puede leer: se parte de cero.
+            // Si la clave se perdió de forma permanente, se parte de cero.
             val secret = SecureKeys.secret(ctx, "db") { ctx.deleteDatabase(DB_NAME) }
             val passphrase = Base64.encodeToString(secret, Base64.NO_WRAP).toByteArray()
             return Room.databaseBuilder(ctx, AppDatabase::class.java, DB_NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addMigrations(MIGRATION_3_4)
                 .build()
         }
     }
