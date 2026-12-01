@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * Fotos de chips. Todas se guardan CIFRADAS (AES-256-GCM) en la carpeta privada de la app:
- * no pasan por la galería (Google Fotos nunca las ve), no van a ningún respaldo y, aunque alguien copie
+ * no pasan por la galería (Google Fotos nunca las ve), solo viajan en un respaldo si lo eliges (dentro del archivo cifrado) y, aunque alguien copie
  * los archivos, sin la clave del Keystore de este teléfono no se pueden abrir.
  * La única copia sin cifrar es la que escribe la cámara en la caché privada durante un instante,
  * y se borra apenas se cifra.

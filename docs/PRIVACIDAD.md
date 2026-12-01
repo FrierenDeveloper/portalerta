@@ -11,7 +11,15 @@ PortaAlerta guarda datos de clientes (nombre, teléfono, compañía, notas, reco
 | Rectificación | Ficha del cliente > Editar |
 | Supresión | Ficha del cliente > Eliminar; Ajustes > **Borrar todos los datos de la app** |
 | Retención limitada | Ajustes > Privacidad > **Revisar clientes inactivos** (plazo configurable, 24 meses por defecto) |
-| Seguridad | Cifrado de base y fotos, respaldo con contraseña, CSV advertido como no cifrado |
+| Seguridad | Cifrado de base y fotos, bloqueo con huella, patrón o PIN, respaldo con contraseña, CSV advertido como no cifrado |
+
+## Quién es el responsable y qué contacto se publica
+
+En la ley, el **responsable** es la empresa o persona que decide para qué y cómo se usan los datos (no quien solo tiene el teléfono). El aviso de privacidad debe decir quién es y darle al cliente una forma de contactarlo (un correo o un teléfono) para pedir ver, corregir o borrar sus datos.
+
+En la app: Ajustes > Privacidad > *Responsable de los datos* y *Contacto*. Lo que se escriba ahí aparece al principio del **Aviso de privacidad** y en el texto que se entrega al cliente. Mientras esté vacío, el aviso muestra "(sin definir)".
+
+Falta decidir con la empresa **qué nombre y contacto** se escriben (por ejemplo, la razón social y un correo de atención) y revisar el texto con asesoría legal.
 
 ## Procedimiento operativo (lo hace el asesor / la empresa)
 

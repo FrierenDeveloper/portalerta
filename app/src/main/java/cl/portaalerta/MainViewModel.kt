@@ -74,6 +74,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var purgePrompt by mutableStateOf<PurgePrompt?>(null)
 
+    /** App bloqueada: se pide huella, patrón o PIN. Empieza bloqueada si el bloqueo está activo y el teléfono lo permite. */
+    var locked by mutableStateOf(settings.lockEnabled)
+        private set
+
+    private var stoppedAt = 0L
+
+    fun unlock() {
+        locked = false
+        stoppedAt = 0L
+    }
+
+    /** La app salió de primer plano (se guarda aquí para que sobreviva a recrear la actividad). */
+    fun markStopped(nowMs: Long) {
+        stoppedAt = nowMs
+    }
+
+    /** Vuelve a primer plano: se bloquea si estuvo fuera más del tiempo de gracia (y no se está autenticando). */
+    fun lockIfAway(nowMs: Long) {
+        if (!settings.lockEnabled || stoppedAt == 0L || cl.portaalerta.ui.LockPrompter.busy) return
+        if (nowMs - stoppedAt > cl.portaalerta.ui.AppLock.GRACE_MS) locked = true
+    }
+
     /** Se perdió una clave de cifrado en este teléfono: los datos anteriores no se pueden recuperar. */
     var keysLost by mutableStateOf(SecureKeys.lostPending(app))
         private set
@@ -582,6 +604,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 sb.appendLine("- ${it.iccid} ($d)" + (if (it.photoPath != null) " con foto" else "") + (if (it.note.isNotBlank()) " - ${it.note}" else ""))
             }
         }
+        val who = settings.responsibleName.trim().ifBlank { "(sin definir)" }
+        val contact = settings.responsibleContact.trim().ifBlank { "(sin definir)" }
+        // El responsable va al principio: si la app que recibe el texto lo recorta, que no se pierda lo legal.
+        sb.insert(0, "Responsable de los datos: $who\nContacto para corregir o borrar tus datos: $contact\n\n")
         return sb.toString()
     }
 

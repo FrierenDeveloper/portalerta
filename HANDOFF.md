@@ -13,7 +13,7 @@ App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telef
 - **Sin permiso de internet.** `INTERNET` y `ACCESS_NETWORK_STATE` se eliminan en el manifest; la CI falla si vuelven.
 - **Cifrado:** base de datos con SQLCipher (`portaalerta_secure.db`), fotos cifradas una a una con AES-256-GCM, claves envueltas con el Android Keystore.
 - **Sin respaldo de Android** (`allowBackup=false`). El respaldo propio es un archivo cifrado con contraseña (PBKDF2 600k + AES-256-GCM).
-- **Sin bloqueo de pantalla propio** (pedido explícito del usuario).
+- **Bloqueo opcional con la huella, el patrón o el PIN del teléfono** (pedido del usuario el 2026-12-02; no hay clave propia). Con el bloqueo activo: `FLAG_SECURE`, notificaciones genéricas y sin acciones de WhatsApp/Llamar.
 - **Fecha de portabilidad:** la fecha elegida es el día en que el cliente PUEDE portarse. "Desde contrato" suma 4 meses solo como cálculo secundario. La garantía (seguro) es fecha de compra + plazo.
 - **"Sin respuesta" no cierra el recordatorio**: se reprograma. No cuenta como contactado.
 
@@ -28,7 +28,7 @@ App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telef
   - `data/Data.kt`: entidades Room (Client, Followup, ChipScan), AppDatabase v3.
   - `Alarms.kt`: AlarmManager y notificaciones.
   - `ui/Summary.kt`, `ui/Calendar.kt`, `ui/Home.kt`, `ui/FollowupEdit.kt`, `ui/ClientScreens.kt`, `ui/ImportScreen.kt`: resto de pantallas.
-- `app/src/main/res/drawable-nodpi/logo_*.png`: logos oficiales (Entel, Movistar, Claro, WOM, VTR recortado a símbolo, GTD, Virgin, Mundo). Falta Simple (ver `docs/LOGOS.md`).
+- `app/src/main/res/drawable-nodpi/logo_*.png`: logos oficiales (Entel, Movistar, Claro, WOM, VTR recortado a símbolo, GTD, Virgin, Mundo).
 - `app/src/test/java/cl/portaalerta/`: `LogicTest`, `CryptoTest`, `BackupTest`; `screens/FlujoAltaScreens.kt` son capturas (Roborazzi), excluidas salvo con `-Pscreens`.
 - `.github/workflows/android.yml`:
   - Job `build`: tests, APK release, guardas del manifest, lint, artefacto `PortaAlerta-apk`.
@@ -45,12 +45,14 @@ Las capturas y la presentación del proyecto (PPTX, DOCX, videos) viven en el es
 ## Pendientes
 - **Del usuario:** dejar el repo privado; crear los secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; ~~borrar el release de TavernDroid~~ (hecho).
 - **Sin firma propia:** el build usa la clave de depuración, que cambia por run. Hay que desinstalar antes de instalar una versión nueva hasta tener los secretos.
-- **Logos:** Simple (archivo PNG 512×512 transparentes en `drawable-nodpi`, con el nombre `logo_<key>`).
 - **Entel:** su logo se ve pequeño en insignias de 28 dp; se puede subir a 36 dp.
-- **Nunca probado en un teléfono real.** Antes de usarlo con clientes: instalar el APK, probar alarmas y el lector de chips, y revisar el ahorro de batería de Xiaomi/Samsung.
+- **Probada en teléfonos reales** (confirmado por el usuario). El piloto con ejecutivos valida el uso diario.
+- **Alarmas confiables (2026-12-02):** se programan con `setAlarmClock` (llegan en ahorro de batería y Doze, sin permiso de alarmas exactas). Red de seguridad `AlarmCatchUp.kt`: si el aviso de hoy no consta en `NotifyLog`, se emite al abrir la app, tras reiniciar y con el resumen diario. Probado en el emulador.
 - **Cumplimiento (Ley 21.719):** hecho en la app: aviso de privacidad, entregar datos de un cliente, retención por inactividad y borrar todo (Ajustes > Privacidad; ver `docs/PRIVACIDAD.md`). Falta definir al responsable del tratamiento, publicar su contacto en el aviso y revisarlo con asesoría legal.
-- **Sin compilar:** los cambios de 2026-12-01 (claves perdidas, privacidad, respaldo con ajustes, duplicados, errores de guardado, caché de fotos) se escribieron sin Android SDK. Compilar y correr los tests antes de confiar en ellos.
+- **Verificación:** compila y pasa las pruebas unitarias en local con el SDK de `%LOCALAPPDATA%\Android\Sdk` (`ANDROID_HOME`); el CI de GitHub repite el proceso.
 - **Modo equipo (Firebase):** no está implementado, solo reglas y docs.
+
+- **Hecho (2026-12-02):** bloqueo con huella, patrón o PIN (`ui/AppLock.kt`, `ui/SecurityUi.kt`; con el bloqueo activo se pone `FLAG_SECURE`), modo no molestar por días (canal silencioso en `Alarms.kt`) y campos de responsable y contacto en el aviso de privacidad (`ui/PrivacyUi.kt`).
 
 ## Qué NO hacer
 - No agregar permiso de internet, analytics ni SDKs que envíen datos.

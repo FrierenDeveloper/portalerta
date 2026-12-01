@@ -31,6 +31,8 @@ import java.time.ZoneId
 const val EXTRA_FOLLOWUP_ID = "followup_id"
 const val EXTRA_CLIENT_ID = "client_id"
 const val EXTRA_DIGEST = "digest"
+/** Día (epoch day) para el que se programó la alarma: el modo no molestar se decide con este día, no con el de entrega. */
+const val EXTRA_DAY = "scheduled_day"
 
 /** Programa dos alarmas por recordatorio: "aviso previo" (leadDays antes) y "día del vencimiento". */
 object Scheduler {
@@ -39,8 +41,8 @@ object Scheduler {
 
     private fun alarmManager(ctx: Context) = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    private fun pendingIntent(ctx: Context, followupId: Long, kind: Int, create: Boolean): PendingIntent? {
-        val intent = Intent(ctx, AlarmReceiver::class.java).putExtra(EXTRA_FOLLOWUP_ID, followupId)
+    private fun pendingIntent(ctx: Context, followupId: Long, kind: Int, create: Boolean, day: Long = -1L): PendingIntent? {
+        val intent = Intent(ctx, AlarmReceiver::class.java).putExtra(EXTRA_FOLLOWUP_ID, followupId).putExtra(EXTRA_DAY, day)
         val flags = PendingIntent.FLAG_IMMUTABLE or
             (if (create) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE)
         return PendingIntent.getBroadcast(ctx, (followupId * 2 + kind).toInt(), intent, flags)
@@ -72,26 +74,30 @@ object Scheduler {
         scheduleDigest(ctx)
     }
 
-    fun canScheduleExact(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(ctx).canScheduleExactAlarms()
-
     private fun millis(date: LocalDate, hour: Int): Long =
         date.atTime(hour, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private fun setAt(ctx: Context, followupId: Long, kind: Int, atMillis: Long) {
         if (atMillis <= System.currentTimeMillis()) return
-        val pi = pendingIntent(ctx, followupId, kind, create = true) ?: return
+        val day = java.time.Instant.ofEpochMilli(atMillis).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        val pi = pendingIntent(ctx, followupId, kind, create = true, day = day) ?: return
         arm(ctx, pi, atMillis)
     }
 
+    /**
+     * Las alarmas se programan como "alarma de reloj" (setAlarmClock): Android las trata como una alarma que la persona
+     * espera, así que suenan a su hora incluso en modo ahorro de batería y con el teléfono en reposo profundo (Doze),
+     * y no necesitan el permiso de alarmas exactas. Si el sistema lo impidiera, se usa una alarma normal.
+     */
     private fun arm(ctx: Context, pi: PendingIntent, atMillis: Long) {
         val am = alarmManager(ctx)
+        val show = PendingIntent.getActivity(
+            ctx, SHOW_CODE,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         try {
-            if (canScheduleExact(ctx)) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
-            }
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(atMillis, show), pi)
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
         }
@@ -102,7 +108,7 @@ object Scheduler {
         val hour = AppSettings(ctx).notifyHour
         var at = LocalDate.now().atTime(hour, 30)
         if (!at.isAfter(LocalDateTime.now())) at = at.plusDays(1)
-        val intent = Intent(ctx, AlarmReceiver::class.java).putExtra(EXTRA_DIGEST, true)
+        val intent = Intent(ctx, AlarmReceiver::class.java).putExtra(EXTRA_DIGEST, true).putExtra(EXTRA_DAY, at.toLocalDate().toEpochDay())
         val pi = PendingIntent.getBroadcast(
             ctx, DIGEST_CODE, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -110,23 +116,41 @@ object Scheduler {
     }
 
     private const val DIGEST_CODE = Int.MAX_VALUE - 1
+    private const val SHOW_CODE = Int.MAX_VALUE - 2
 }
 
 object Notifier {
-    private const val CHANNEL = "recordatorios"
+    private const val LOUD = "recordatorios"
+    private const val QUIET = "recordatorios_silenciosos"
 
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CHANNEL) == null) {
+        if (nm.getNotificationChannel(LOUD) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Recordatorios de clientes", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(LOUD, "Recordatorios de clientes", NotificationManager.IMPORTANCE_HIGH)
+                    .apply { lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE },
+            )
+        }
+        if (nm.getNotificationChannel(QUIET) == null) {
+            // Modo no molestar: aparece en la barra de notificaciones, sin sonido, vibración ni ventana emergente.
+            nm.createNotificationChannel(
+                NotificationChannel(QUIET, "Recordatorios (sin sonido, días libres)", NotificationManager.IMPORTANCE_LOW)
                     .apply { lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE },
             )
         }
     }
 
+    /** El canal con sonido, o el silencioso si hoy es un día libre del modo no molestar. */
+    private fun channelFor(ctx: Context, day: Long): String {
+        val date = if (day >= 0) LocalDate.ofEpochDay(day) else LocalDate.now()
+        return if (AppSettings(ctx).isQuietToday(date)) QUIET else LOUD
+    }
+
+    private fun priorityFor(channel: String) =
+        if (channel == QUIET) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH
+
     /** Lo que se ve con el teléfono bloqueado: sin nombres de clientes. */
-    private fun publicVersion(ctx: Context) = NotificationCompat.Builder(ctx, CHANNEL)
+    private fun publicVersion(ctx: Context, channel: String) = NotificationCompat.Builder(ctx, channel)
         .setSmallIcon(R.drawable.ic_bell)
         .setContentTitle("PortaAlerta")
         .setContentText("Tienes un recordatorio")
@@ -139,23 +163,24 @@ object Notifier {
 
     /** Resumen diario: cuántos recordatorios siguen abiertos después de su fecha. */
     @SuppressLint("MissingPermission") // canNotify() comprueba POST_NOTIFICATIONS
-    suspend fun notifyDigest(ctx: Context) {
+    suspend fun notifyDigest(ctx: Context, day: Long = -1L) {
         val today = LocalDate.now().toEpochDay()
         val overdue = AppDatabase.get(ctx).dao().openFollowupsNow().count { it.dueDate < today }
         if (overdue == 0 || !canNotify(ctx)) return
         ensureChannel(ctx)
+        val channel = channelFor(ctx, day)
         val open = PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = if (overdue == 1) "Tienes 1 recordatorio atrasado" else "Tienes $overdue recordatorios atrasados"
-        val notification = NotificationCompat.Builder(ctx, CHANNEL)
+        val notification = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_bell)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(ctx))
+            .setPublicVersion(publicVersion(ctx, channel))
             .setContentTitle(title)
             .setContentText("Márcalos como hechos o cambia la fecha para dejar el estado al día.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(priorityFor(channel))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
@@ -164,15 +189,17 @@ object Notifier {
     }
 
     @SuppressLint("MissingPermission") // canNotify() comprueba POST_NOTIFICATIONS
-    suspend fun notifyFollowup(ctx: Context, followupId: Long) {
+    suspend fun notifyFollowup(ctx: Context, followupId: Long, day: Long = -1L) {
         val dao = AppDatabase.get(ctx).dao()
         val f = dao.followup(followupId) ?: return
         if (f.status != FollowupStatus.OPEN) return
         val client = dao.client(f.clientId) ?: return
         if (!canNotify(ctx)) return
         ensureChannel(ctx)
+        val channel = channelFor(ctx, day)
 
         val settings = AppSettings(ctx)
+        val locked = settings.lockEnabled
         val days = Dates.daysUntil(f.dueDate)
         val whenText = when {
             days > 0 -> "Disponible en $days días (${Dates.format(f.dueDate)})"
@@ -197,22 +224,28 @@ object Notifier {
         )
         val call = PendingIntent.getActivity(ctx, base + 2, Contact.dialIntent(client.phone), immutableUpdate)
 
-        val notification = NotificationCompat.Builder(ctx, CHANNEL)
+        val notification = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_bell)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(ctx))
-            .setContentTitle("${client.name} · ${f.type.label}")
-            .setContentText(whenText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$whenText\n${f.detail}".trim()))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPublicVersion(publicVersion(ctx, channel))
+            .setContentTitle(if (locked) "PortaAlerta" else "${client.name} · ${f.type.label}")
+            .setContentText(if (locked) "Tienes un recordatorio" else whenText)
+            .setStyle(if (locked) null else NotificationCompat.BigTextStyle().bigText("$whenText\n${f.detail}".trim()))
+            .setPriority(priorityFor(channel))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
-            .addAction(0, "WhatsApp", whatsapp)
-            .addAction(0, "Llamar", call)
+            .apply {
+                // Con el bloqueo de la app activo no se ofrecen atajos que se salten la huella, el patrón o el PIN.
+                if (!locked) {
+                    addAction(0, "WhatsApp", whatsapp)
+                    addAction(0, "Llamar", call)
+                }
+            }
             .build()
 
         NotificationManagerCompat.from(ctx).notify(f.id.toInt(), notification)
+        NotifyLog.mark(ctx, f.id, if (day >= 0) day else LocalDate.now().toEpochDay())
     }
 }
 
@@ -225,11 +258,13 @@ class AlarmReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val day = intent.getLongExtra(EXTRA_DAY, -1L)
                 if (digest) {
-                    Notifier.notifyDigest(app)
+                    CatchUp.run(app)
+                    Notifier.notifyDigest(app, day)
                     Scheduler.scheduleDigest(app)
                 } else {
-                    Notifier.notifyFollowup(app, id)
+                    Notifier.notifyFollowup(app, id, day)
                 }
             } finally {
                 pending.finish()
@@ -246,6 +281,7 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 Scheduler.rescheduleAll(app)
+                CatchUp.run(app)
             } finally {
                 pending.finish()
             }

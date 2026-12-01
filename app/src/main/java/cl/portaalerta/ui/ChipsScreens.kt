@@ -211,11 +211,10 @@ private fun ChipsTab(vm: MainViewModel, padding: PaddingValues) {
                     OutlinedButton(onClick = pickFromGallery, modifier = Modifier.fillMaxWidth()) {
                         Text("Elegir foto de la galería")
                     }
-                    Text(
-                        "Las fotos se guardan solo en este teléfono, en la carpeta privada de la app. " +
-                            "No aparecen en la galería ni en Google Fotos, y no se incluyen en los respaldos.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    InfoNote(
+                        summary = "Fotos privadas, solo en este teléfono",
+                        title = "Fotos de chips",
+                        body = "Las fotos se guardan cifradas en la carpeta privada de la app: no aparecen en la galería ni en Google Fotos.\n\nSe guardan reducidas (hasta 1280 px de lado mayor) para ocupar poco espacio.\n\nSolo viajan en un respaldo si marcas “Incluir fotos de chips” al crearlo, y dentro del archivo cifrado.",
                     )
                 }
             }

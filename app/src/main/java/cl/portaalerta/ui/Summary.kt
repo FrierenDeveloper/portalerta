@@ -179,10 +179,10 @@ fun SummaryTab(vm: MainViewModel, padding: PaddingValues) {
                 )
             }
         }
-        Text(
-            "Los cierres se cuentan cuando marcas “Hecho” y eliges “Cerrado”.",
-            style = MaterialTheme.typography.bodySmall,
-            color = cs.onSurfaceVariant,
+        InfoNote(
+            summary = "Cómo se cuenta un cierre",
+            title = "Cierres del mes",
+            body = "Un cierre se cuenta cuando marcas “Hecho” en un recordatorio y eliges “Cerrado”.\n\nLos contactados son quienes respondieron: “Sin respuesta” no suma como contacto.\n\nEl porcentaje de cierre se calcula sobre los contactados del mes.",
         )
     }
 }

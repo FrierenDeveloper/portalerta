@@ -462,10 +462,10 @@ fun NewClientScreen(host: NewClientHost) {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Chip (opcional)", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "Escanéalo con la cámara y queda guardado con el cliente. Si no tienes el chip a mano, déjalo para después.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            InfoNote(
+                                summary = "Puedes leerlo ahora o dejarlo para después",
+                                title = "Chip del cliente",
+                                body = "El chip es opcional: puedes leerlo con la cámara o escribir su número (ICCID), y queda guardado con el cliente.\n\nSi no lo tienes a mano, déjalo para después y agrégalo desde su ficha.",
                             )
                             if (d.chipPath != null) {
                                 PhotoThumb(d.chipPath, 96.dp)

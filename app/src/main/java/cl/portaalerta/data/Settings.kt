@@ -55,6 +55,33 @@ class AppSettings(context: Context) {
     fun setMonths(type: FollowupType, months: Int) =
         p.edit().putInt("months_${type.name}", months.coerceIn(1, 36)).apply()
 
+    /** Bloqueo de la app con la huella, el patrón o el PIN del teléfono. No viaja en el respaldo. */
+    var lockEnabled: Boolean
+        get() = p.getBoolean("lock", false)
+        set(v) = p.edit().putBoolean("lock", v).apply()
+
+    /** Modo no molestar: días de la semana (1 = lunes ... 7 = domingo) en que los avisos llegan sin sonido. */
+    var quietEnabled: Boolean
+        get() = p.getBoolean("quiet", false)
+        set(v) = p.edit().putBoolean("quiet", v).apply()
+
+    var quietDays: Set<Int>
+        get() = (p.getInt("quiet_days", 0)).let { mask -> (1..7).filter { mask and (1 shl (it - 1)) != 0 }.toSet() }
+        set(v) = p.edit().putInt("quiet_days", v.filter { it in 1..7 }.fold(0) { acc, d -> acc or (1 shl (d - 1)) }).apply()
+
+    /** True si hoy es un día en que los avisos deben llegar sin sonido. */
+    fun isQuietToday(today: java.time.LocalDate = java.time.LocalDate.now()): Boolean =
+        quietEnabled && today.dayOfWeek.value in quietDays
+
+    /** Quién es el responsable de los datos y cómo contactarlo (se muestra en el aviso de privacidad). */
+    var responsibleName: String
+        get() = str("resp_name", "")
+        set(v) = p.edit().putString("resp_name", v).apply()
+
+    var responsibleContact: String
+        get() = str("resp_contact", "")
+        set(v) = p.edit().putString("resp_contact", v).apply()
+
     /** Meses sin actividad tras los que se ofrece borrar a un cliente (política de retención). */
     var retentionMonths: Int
         get() = p.getInt("retention", 24)
@@ -64,6 +91,8 @@ class AppSettings(context: Context) {
     fun toJson(): JSONObject = JSONObject()
         .put("seller", sellerName).put("store", storeName).put("cc", countryCode)
         .put("hour", notifyHour).put("goal", monthlyGoal).put("retention", retentionMonths)
+        .put("quiet", quietEnabled).put("quiet_days", quietDays.toList().sorted().joinToString(","))
+        .put("resp_name", responsibleName).put("resp_contact", responsibleContact)
         .also { o ->
             FollowupType.values().forEach { t ->
                 o.put("lead_${t.name}", leadDays(t)).put("months_${t.name}", months(t)).put("tpl_${t.name}", template(t))
@@ -78,6 +107,10 @@ class AppSettings(context: Context) {
         if (o.has("hour")) notifyHour = o.optInt("hour", notifyHour)
         if (o.has("goal")) monthlyGoal = o.optInt("goal", monthlyGoal)
         if (o.has("retention")) retentionMonths = o.optInt("retention", retentionMonths)
+        if (o.has("quiet")) quietEnabled = o.optBoolean("quiet", false)
+        if (o.has("quiet_days")) quietDays = o.optString("quiet_days").split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+        if (o.has("resp_name")) responsibleName = o.optString("resp_name")
+        if (o.has("resp_contact")) responsibleContact = o.optString("resp_contact")
         FollowupType.values().forEach { t ->
             if (o.has("lead_${t.name}")) setLeadDays(t, o.optInt("lead_${t.name}", leadDays(t)))
             if (o.has("months_${t.name}")) setMonths(t, o.optInt("months_${t.name}", months(t)))

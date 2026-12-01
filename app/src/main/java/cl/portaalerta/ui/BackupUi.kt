@@ -87,10 +87,10 @@ fun EncryptedBackupSection(vm: MainViewModel) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Respaldo cifrado: para pasar tus clientes a un teléfono nuevo. Lo proteges con una contraseña que tú eliges.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        InfoNote(
+            summary = "Para pasar tus clientes a otro teléfono",
+            title = "Respaldo cifrado",
+            body = "Guarda tus clientes, recordatorios, chips y (si quieres) fotos en un archivo protegido con una contraseña que tú eliges.\n\nSirve para cambiar de teléfono: en el nuevo, elige “Restaurar desde un respaldo” y escribe la contraseña. Sin ella nadie puede abrir el archivo, ni siquiera tú.",
         )
         OutlinedButton(onClick = { clearPassword(); dialog = BackupDialog.EXPORT }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text("Guardar respaldo cifrado")
