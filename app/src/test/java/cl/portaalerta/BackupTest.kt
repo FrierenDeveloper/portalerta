@@ -70,7 +70,7 @@ class BackupTest {
             followups = listOf(
                 Followup(id = 9, clientId = 3, type = FollowupType.PORTABILITY, baseDate = 20000, months = 4, dueDate = 20120, leadDays = 7, detail = "x", stage = PortabilityStage.WAITING_CAP),
                 Followup(
-                    id = 10, clientId = 3, type = FollowupType.INSURANCE, baseDate = 1, months = 1, dueDate = 31, leadDays = 3,
+                    id = 10, clientId = 3, type = FollowupType.PORTABILITY, baseDate = 1, months = 1, dueDate = 31, leadDays = 3,
                     status = FollowupStatus.DONE, outcome = FollowupOutcome.REJECTED, doneAt = 123456L,
                 ),
             ),
@@ -109,5 +109,21 @@ class BackupTest {
     fun backupWithoutSettingsDecodesWithNull() {
         val back = BackupCodec.decode(BackupCodec.encode(BackupBundle(emptyList(), emptyList(), emptyList(), emptyMap())))
         assertNull(back.settings)
+    }
+
+    @Test
+    fun oldBackupsWithInsuranceRemindersStillRestore() {
+        val json = """{"v":1,"clients":[{"id":1,"name":"Ana","phone":"+56 9 1111 2222","carrier":"","plan":"","notes":"","createdAt":5}],""" +
+            """"followups":[{"id":1,"clientId":1,"type":"INSURANCE","baseDate":1,"months":1,"dueDate":31,"leadDays":3,"detail":"","status":"OPEN","outcome":null,"doneAt":null,"stage":null},""" +
+            """{"id":2,"clientId":1,"type":"PORTABILITY","baseDate":1,"months":4,"dueDate":120,"leadDays":7,"detail":"","status":"OPEN","outcome":null,"doneAt":null,"stage":null}],"scans":[]}"""
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z ->
+            z.putNextEntry(java.util.zip.ZipEntry("data.json"))
+            z.write(json.toByteArray(Charsets.UTF_8))
+            z.closeEntry()
+        }
+        val back = BackupCodec.decode(out.toByteArray())
+        assertEquals(1, back.clients.size)
+        assertEquals(listOf(FollowupType.PORTABILITY), back.followups.map { it.type })
     }
 }

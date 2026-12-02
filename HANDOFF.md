@@ -14,7 +14,7 @@ App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telef
 - **Cifrado:** base de datos con SQLCipher (`portaalerta_secure.db`), fotos cifradas una a una con AES-256-GCM, claves envueltas con el Android Keystore.
 - **Sin respaldo de Android** (`allowBackup=false`). El respaldo propio es un archivo cifrado con contraseña (PBKDF2 600k + AES-256-GCM).
 - **Bloqueo opcional con la huella, el patrón o el PIN del teléfono** (pedido del usuario el 2026-12-02; no hay clave propia). Con el bloqueo activo: `FLAG_SECURE`, notificaciones genéricas y sin acciones de WhatsApp/Llamar.
-- **Fecha de portabilidad:** la fecha elegida es el día en que el cliente PUEDE portarse. "Desde contrato" suma 4 meses solo como cálculo secundario. La garantía (seguro) es fecha de compra + plazo.
+- **Fecha de portabilidad:** la fecha elegida es el día en que el cliente PUEDE portarse. "Desde contrato" suma 4 meses solo como cálculo secundario. Solo existe el tipo portabilidad: la migración 4→5 borra los recordatorios de tipos antiguos (y sus alarmas) y los respaldos viejos los ignoran al restaurar.
 - **"Sin respuesta" no cierra el recordatorio**: se reprograma. No cuenta como contactado.
 
 ## Mapa del código
@@ -25,7 +25,7 @@ App Android nativa (Kotlin + Jetpack Compose) para ejecutivos de tienda de telef
   - `ui/ChipsScreens.kt`, `ui/ChipReader.kt`, `data/Iccid.kt`: lector de chips (ML Kit, en el dispositivo).
   - `data/PhotoStore.kt`, `data/PhotoCrypto.kt`, `data/SecureKeys.kt`: fotos y claves.
   - `data/BackupCrypto.kt`, `data/BackupCodec.kt`, `ui/BackupUi.kt`: respaldo cifrado.
-  - `data/Data.kt`: entidades Room (Client, Followup, ChipScan), AppDatabase v3.
+  - `data/Data.kt`: entidades Room (Client, Followup, ChipScan), AppDatabase v5.
   - `Alarms.kt`: AlarmManager y notificaciones.
   - `ui/Summary.kt`, `ui/Calendar.kt`, `ui/Home.kt`, `ui/FollowupEdit.kt`, `ui/ClientScreens.kt`, `ui/ImportScreen.kt`: resto de pantallas.
 - `app/src/main/res/drawable-nodpi/logo_*.png`: logos oficiales (Entel, Movistar, Claro, WOM, VTR recortado a símbolo, GTD, Virgin, Mundo).

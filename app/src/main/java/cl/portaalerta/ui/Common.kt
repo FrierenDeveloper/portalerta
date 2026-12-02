@@ -233,14 +233,6 @@ fun FollowupCard(
                     color = cs.onSurfaceVariant,
                 )
             }
-            if (f.type == FollowupType.INSURANCE && !done) {
-                val total = (f.dueDate - f.baseDate).coerceAtLeast(1L)
-                val elapsed = (LocalDate.now().toEpochDay() - f.baseDate).coerceIn(0L, total)
-                LinearProgressIndicator(
-                    progress = { elapsed.toFloat() / total.toFloat() },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!done) {
                     Button(

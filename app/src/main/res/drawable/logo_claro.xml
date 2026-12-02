@@ -1,0 +1,50 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Fondo rojo Claro -->
+    <path
+        android:fillColor="#DA291C"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Rayos característicos de Claro -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,30 L72,15 L77,18 L70,32 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M75,38 L90,28 L93,33 L78,42 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M79,48 L95,46 L95,52 L79,53 Z" />
+    <!-- Texto geométrico "Claro" simplificado: C + laro -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M34,46 C30,41 21,41 17,47 C13,53 13,65 18,70 C22,74 30,74 34,69" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M42,40 L42,72" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.2"
+        android:strokeLineCap="round"
+        android:pathData="M56,55 a7,8 0 1,0 0.1,0 Z M63,55 L63,72" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.2"
+        android:strokeLineCap="round"
+        android:pathData="M71,72 L71,55 C71,55 74,52 78,53" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.2"
+        android:pathData="M86,55 a7,8 0 1,0 0.1,0 Z" />
+</vector>

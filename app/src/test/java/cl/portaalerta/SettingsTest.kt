@@ -55,4 +55,12 @@ class SettingsTest {
         assertEquals("Tienda Demo", a.responsibleName)
         assertEquals("contacto@demo.cl", a.responsibleContact)
     }
+
+    @Test
+    fun oldRemovedSettingsKeysAreIgnoredWhenRestoring() {
+        val s = settings()
+        val json = org.json.JSONObject().put("lead_INSURANCE", 3).put("months_INSURANCE", 1).put("tpl_INSURANCE", "x").put("goal", 20)
+        s.applyJson(json)
+        assertEquals(20, s.monthlyGoal)
+    }
 }

@@ -22,7 +22,6 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 /** Tipos de recordatorio. Los plazos por defecto se pueden cambiar al crear cada uno. */
 enum class FollowupType(val label: String, val defaultMonths: Int, val defaultLeadDays: Int) {
     PORTABILITY("Portabilidad a WOM", 4, 7),
-    INSURANCE("Seguro del equipo", 1, 3),
 }
 
 enum class FollowupStatus { OPEN, DONE }
@@ -193,7 +192,7 @@ interface AppDao {
     suspend fun deleteFollowup(f: Followup)
 }
 
-@Database(entities = [Client::class, Followup::class, ChipScan::class], version = 4, exportSchema = false)
+@Database(entities = [Client::class, Followup::class, ChipScan::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
@@ -210,6 +209,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Solo queda el tipo portabilidad: se borran los recordatorios de tipos antiguos, se cancelan sus alarmas y avisos
+         * ya programados y se limpian sus ajustes viejos.
+         */
+        private fun migration45(ctx: Context) = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val ids = mutableListOf<Long>()
+                db.query("SELECT id FROM followups WHERE type = 'INSURANCE'").use { c ->
+                    while (c.moveToNext()) ids += c.getLong(0)
+                }
+                db.execSQL("DELETE FROM followups WHERE type = 'INSURANCE'")
+                val nm = androidx.core.app.NotificationManagerCompat.from(ctx)
+                ids.forEach { id ->
+                    cl.portaalerta.Scheduler.cancel(ctx, id)
+                    nm.cancel(id.toInt())
+                }
+                ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+                    .remove("lead_INSURANCE").remove("months_INSURANCE").remove("tpl_INSURANCE").apply()
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: build(context.applicationContext).also { instance = it }
@@ -223,7 +243,7 @@ abstract class AppDatabase : RoomDatabase() {
             val passphrase = Base64.encodeToString(secret, Base64.NO_WRAP).toByteArray()
             return Room.databaseBuilder(ctx, AppDatabase::class.java, DB_NAME)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .addMigrations(MIGRATION_3_4)
+                .addMigrations(MIGRATION_3_4, migration45(ctx))
                 .build()
         }
     }

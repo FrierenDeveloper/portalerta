@@ -1,6 +1,6 @@
 # PortaAlerta
 
-App Android para tiendas de telefonía: no perder ninguna portabilidad ni seguro de equipo.
+App Android para tiendas de telefonía: no perder ninguna portabilidad.
 Todo funciona **sin internet** y los datos quedan **cifrados en el teléfono** de cada ejecutivo.
 
 ## Qué hace
@@ -9,7 +9,6 @@ Todo funciona **sin internet** y los datos quedan **cifrados en el teléfono** d
 - **Agenda** por urgencia (atrasados, para contactar ahora, próximos) en lista o calendario, con contadores.
 - **Alarmas** a la hora elegida, con aviso previo y el día exacto; botones para escribir por WhatsApp o llamar.
 - **WhatsApp en un toque** con tu mensaje por defecto personalizable (`{nombre}`, `{vendedor}`, `{tienda}`, `{compania}`, `{detalle}`, `{fecha}`).
-- **Seguros del equipo** con cuenta regresiva (1 mes por defecto, editable).
 - **Lector de chips (ICCID)** en vivo con la cámara: código de barras o número impreso, validado, sin internet. También desde una foto de la galería.
 - **Purga de fotos** cuando un cliente rechaza (alerta al marcar "No le interesó").
 - **Resumen del mes**: meta de cierres, contactados, porcentaje de cierre y cierres por semana.
