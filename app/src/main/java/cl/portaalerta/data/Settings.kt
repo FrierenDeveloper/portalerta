@@ -8,13 +8,8 @@ object DefaultTemplates {
         "Hola {nombre} 👋, soy {vendedor} de {tienda}. Ya cumpliste el plazo y puedes portarte a WOM " +
             "conservando tu mismo número 📲. ¿Te muestro las opciones de planes que tenemos hoy?"
 
-    const val INSURANCE =
-        "Hola {nombre} 👋, te escribe {vendedor} de {tienda}. Se está cumpliendo el plazo para el seguro " +
-            "de tu equipo {detalle} 🛡️. ¿Lo revisamos hoy?"
-
     fun forType(type: FollowupType) = when (type) {
         FollowupType.PORTABILITY -> PORTABILITY
-        FollowupType.INSURANCE -> INSURANCE
     }
 }
 
@@ -42,7 +37,7 @@ class AppSettings(context: Context) {
         get() = p.getInt("hour", 9)
         set(v) = p.edit().putInt("hour", v.coerceIn(0, 23)).apply()
 
-    /** Meta de cierres (portabilidades + seguros) por mes, para el resumen. */
+    /** Meta de cierres (portabilidades) por mes, para el resumen. */
     var monthlyGoal: Int
         get() = p.getInt("goal", 15)
         set(v) = p.edit().putInt("goal", v.coerceIn(1, 500)).apply()

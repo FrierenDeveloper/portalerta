@@ -94,7 +94,6 @@ fun HomeScreen(vm: MainViewModel) {
     val tabs = listOf(
         TabDef("Agenda", Icons.Default.DateRange),
         TabDef("Clientes", Icons.Default.Person),
-        TabDef("Seguros", Icons.Default.Notifications),
         TabDef("Resumen", Icons.Default.Info),
     )
     Scaffold(
@@ -105,7 +104,6 @@ fun HomeScreen(vm: MainViewModel) {
                     0 -> LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es", "CL")))
                         .replaceFirstChar { it.uppercase() }
                     1 -> if (clients.size == 1) "1 cliente" else "${clients.size} clientes"
-                    2 -> "Cuenta regresiva de seguros"
                     else -> "Tu mes en números"
                 },
                 actions = {
@@ -150,13 +148,6 @@ fun HomeScreen(vm: MainViewModel) {
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
-                2 -> ExtendedFloatingActionButton(
-                    onClick = { vm.push(Screen.FollowupEdit(null, null, FollowupType.INSURANCE)) },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Nuevo seguro") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
                 else -> {}
             }
         },
@@ -164,7 +155,6 @@ fun HomeScreen(vm: MainViewModel) {
         when (tab) {
             0 -> AgendaTab(vm, padding)
             1 -> ClientsTab(vm, padding)
-            2 -> InsuranceTab(vm, padding)
             else -> SummaryTab(vm, padding)
         }
     }
@@ -231,7 +221,7 @@ private fun AgendaList(vm: MainViewModel, onDone: (Followup) -> Unit) {
     val upcoming = all.filter { Dates.daysUntil(it.followup.dueDate) > it.followup.leadDays }
 
     if (all.isEmpty()) {
-        EmptyState("No tienes recordatorios pendientes.\nCrea un cliente y agrega una portabilidad o un seguro.")
+        EmptyState("No tienes recordatorios pendientes.\nCrea un cliente y agrega una portabilidad.")
         return
     }
     LazyColumn(
@@ -314,51 +304,6 @@ private fun ClientsTab(vm: MainViewModel, padding: PaddingValues) {
 }
 
 @Composable
-private fun InsuranceTab(vm: MainViewModel, padding: PaddingValues) {
-    val all by vm.agenda.collectAsState()
-    val list = all.filter { it.followup.type == FollowupType.INSURANCE }
-    var doneTarget by remember { mutableStateOf<Followup?>(null) }
-    OutcomeDialog(
-        target = doneTarget,
-        onPick = { outcome ->
-            doneTarget?.let { vm.markDone(it, outcome) }
-            doneTarget = null
-        },
-        onRetry = { days ->
-            doneTarget?.let { vm.retryLater(it, days) }
-            doneTarget = null
-        },
-        onDismiss = { doneTarget = null },
-    )
-    Column(Modifier.fillMaxSize().padding(padding)) {
-        InfoNote(
-            summary = "Cuenta regresiva de cada seguro",
-            title = "Seguros del equipo",
-            body = "Cada seguro tiene su cuenta regresiva.\n\nCuando se cumple el plazo (por defecto 1 mes) te llega la alarma con acceso directo a WhatsApp.",
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        if (list.isEmpty()) {
-            EmptyState("No hay seguros en cuenta regresiva.\nToca “Nuevo seguro” para agregar uno.")
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(list, key = { it.followup.id }) { item ->
-                    FollowupCard(
-                        f = item.followup,
-                        client = item.client,
-                        settings = vm.settings,
-                        onClick = { vm.push(Screen.ClientDetail(item.client.id)) },
-                        onDone = { doneTarget = item.followup },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun SettingsScreen(vm: MainViewModel) {
     Scaffold(
         topBar = {
@@ -387,10 +332,7 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
     var hour by remember { mutableIntStateOf(s.notifyHour) }
     var portMonths by remember { mutableIntStateOf(s.months(FollowupType.PORTABILITY)) }
     var portLead by remember { mutableIntStateOf(s.leadDays(FollowupType.PORTABILITY)) }
-    var insMonths by remember { mutableIntStateOf(s.months(FollowupType.INSURANCE)) }
-    var insLead by remember { mutableIntStateOf(s.leadDays(FollowupType.INSURANCE)) }
     var tplPort by remember { mutableStateOf(s.template(FollowupType.PORTABILITY)) }
-    var tplIns by remember { mutableStateOf(s.template(FollowupType.INSURANCE)) }
     var goal by remember { mutableIntStateOf(s.monthlyGoal) }
     var saved by remember { mutableStateOf(false) }
 
@@ -418,8 +360,6 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
         Stepper("Hora de la alarma", hour, 0..23, "h") { hour = it }
         Stepper("Portabilidad: plazo", portMonths, 1..24, "meses") { portMonths = it }
         Stepper("Portabilidad: avisar antes", portLead, 0..30, "días") { portLead = it }
-        Stepper("Seguro: plazo", insMonths, 1..24, "meses") { insMonths = it }
-        Stepper("Seguro: avisar antes", insLead, 0..30, "días") { insLead = it }
         Stepper("Meta mensual de cierres", goal, 1..200, "cierres") { goal = it }
 
 
@@ -440,11 +380,6 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
             minLines = 3, modifier = Modifier.fillMaxWidth(),
         )
         TextButton(onClick = { tplPort = DefaultTemplates.PORTABILITY }) { Text("Restaurar mensaje original") }
-        OutlinedTextField(
-            tplIns, { tplIns = it }, label = { Text("Seguro del equipo") },
-            minLines = 3, modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(onClick = { tplIns = DefaultTemplates.INSURANCE }) { Text("Restaurar mensaje original") }
 
         Button(
             onClick = {
@@ -455,10 +390,7 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
                 s.monthlyGoal = goal
                 s.setMonths(FollowupType.PORTABILITY, portMonths)
                 s.setLeadDays(FollowupType.PORTABILITY, portLead)
-                s.setMonths(FollowupType.INSURANCE, insMonths)
-                s.setLeadDays(FollowupType.INSURANCE, insLead)
                 s.setTemplate(FollowupType.PORTABILITY, tplPort)
-                s.setTemplate(FollowupType.INSURANCE, tplIns)
                 vm.rescheduleAll()
                 saved = true
             },

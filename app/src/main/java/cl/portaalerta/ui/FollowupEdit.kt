@@ -83,7 +83,6 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
     var type by remember { mutableStateOf(initial?.type ?: startType) }
     // Portabilidad: la fecha elegida es el DÍA EN QUE PUEDE PORTARSE (no se le suman meses).
     // Solo si no se sabe, se puede calcular desde la fecha de contrato (+ plazo).
-    // Seguro: la fecha elegida es la de compra y el aviso llega al cumplirse el plazo.
     var fromStart by remember { mutableStateOf(false) }
     var picked by remember {
         mutableStateOf(
@@ -145,31 +144,12 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
                 Text(clientName, style = MaterialTheme.typography.titleMedium)
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FollowupType.entries.forEach { t ->
-                    FilterChip(
-                        selected = type == t,
-                        onClick = {
-                            if (t != type) picked = LocalDate.now()
-                            type = t
-                            fromStart = false
-                            if (initial == null) {
-                                months = settings.months(t)
-                                lead = settings.leadDays(t)
-                            }
-                        },
-                        label = { Text(t.label) },
-                    )
-                }
-            }
-
             OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.DateRange, contentDescription = null)
                 Text(
                     when {
                         exactMode -> "  Puede portarse el: ${Dates.format(picked)}"
-                        type == FollowupType.PORTABILITY -> "  Contrató el: ${Dates.format(picked)}"
-                        else -> "  Fecha de compra / inicio: ${Dates.format(picked)}"
+                        else -> "  Contrató el: ${Dates.format(picked)}"
                     },
                 )
             }
@@ -186,14 +166,14 @@ private fun FollowupForm(vm: MainViewModel, initial: Followup?, clientId: Long?,
 
             OutlinedTextField(
                 detail, { detail = it },
-                label = { Text(if (type == FollowupType.INSURANCE) "Equipo asegurado (ej. iPhone 15)" else "Observación (plan que le interesa, etc.)") },
+                label = { Text("Observación (plan que le interesa, etc.)") },
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (type == FollowupType.PORTABILITY) "Puede portarse el ${Dates.format(due)}" else "Vence: ${Dates.format(due)}",
+                        "Puede portarse el ${Dates.format(due)}",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(

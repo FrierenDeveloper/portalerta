@@ -280,10 +280,6 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(" Portabilidad")
                     }
-                    OutlinedButton(onClick = { vm.push(Screen.FollowupEdit(null, id, FollowupType.INSURANCE)) }) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Seguro")
-                    }
                 }
             }
             item {
@@ -318,8 +314,8 @@ fun ClientDetailScreen(vm: MainViewModel, id: Long) {
                 item {
                     InfoNote(
                         summary = "Sin recordatorios todavía",
-                        title = "Portabilidad o seguro",
-                        body = "Agrega una portabilidad o un seguro con los botones de arriba.\n\nEn una portabilidad eliges el día en que el cliente puede portarse; si no lo sabes, puedes calcularlo desde la fecha de contrato (4 meses por defecto).\n\nEn un seguro eliges la fecha de compra o inicio y el plazo es de 1 mes por defecto. Los plazos se cambian en Ajustes.",
+                        title = "Recordatorio de portabilidad",
+                        body = "Agrega una portabilidad con el botón de arriba.\n\nEliges el día en que el cliente puede portarse; si no lo sabes, puedes calcularlo desde la fecha de contrato (4 meses por defecto).\n\nEl plazo y los días de aviso se cambian en Ajustes.",
                     )
                 }
             }

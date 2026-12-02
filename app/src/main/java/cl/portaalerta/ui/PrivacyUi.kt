@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 private val PRIVACY_BODY = """
 PortaAlerta guarda en ESTE teléfono los datos de tus clientes: nombre, teléfono, compañía, notas, recordatorios y, si tú lo decides, fotos de chips.
 
-• Para qué: solo para recordarte cuándo contactarlos (portabilidad, seguros). No se usan para otra cosa.
+• Para qué: solo para recordarte cuándo contactarlos para su portabilidad. No se usan para otra cosa.
 • Dónde: nada sale del teléfono. La app no tiene permiso de internet. La base de datos y las fotos van cifradas.
 • Quién los ve: solo tú. Si compartes un CSV o un respaldo, tú decides con quién.
 • Tus clientes pueden pedirte ver, corregir o borrar sus datos: en la ficha de cada cliente tienes "Entregar sus datos" y "Eliminar".

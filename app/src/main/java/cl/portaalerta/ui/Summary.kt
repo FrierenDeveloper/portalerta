@@ -52,7 +52,6 @@ private data class MonthStats(
     val contacted: Int,
     val closed: Int,
     val closedPortability: Int,
-    val closedInsurance: Int,
     val perWeek: List<Int>,
     val unattended: Int,
 ) {
@@ -80,7 +79,6 @@ private fun computeStats(all: List<Followup>, ym: YearMonth): MonthStats {
         contacted = contacted.size,
         closed = closed.size,
         closedPortability = closed.count { it.type == FollowupType.PORTABILITY },
-        closedInsurance = closed.count { it.type == FollowupType.INSURANCE },
         perWeek = perWeek,
         unattended = all.count { it.status == FollowupStatus.OPEN && dueInMonth(it) && it.dueDate <= today },
     )
@@ -163,10 +161,7 @@ fun SummaryTab(vm: MainViewModel, padding: PaddingValues) {
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("${stats.closedPortability} portabilidades", style = MaterialTheme.typography.bodyMedium)
-                    Text("${stats.closedInsurance} seguros", style = MaterialTheme.typography.bodyMedium)
-                }
+                Text("${stats.closedPortability} portabilidades", style = MaterialTheme.typography.bodyMedium)
             }
         }
 

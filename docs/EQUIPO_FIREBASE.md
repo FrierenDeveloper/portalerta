@@ -23,7 +23,7 @@ Las fotos de chips **nunca** se suben. Plan gratuito (Spark), sin tarjeta, para 
 
 ## Lo que falta programar (por etapas, cada una con su build)
 1. Quitar las dos líneas `tools:node="remove"` del manifiesto y agregar las dependencias de Firebase (Auth, Firestore).
-2. **Migración de base 3 → 4**: columnas `uid` (texto estable) y `updatedAt` en clientes y recordatorios, para sincronizar sin duplicar.
+2. **Migración de base 5 → 6**: columnas `uid` (texto estable) y `updatedAt` en clientes y recordatorios, para sincronizar sin duplicar.
    Se deja para esta etapa a propósito: una migración sin uso real solo agrega riesgo a los datos actuales.
 3. Cuentas: registro con correo, creación de equipo (líder) y unión con código de invitación (ejecutivos).
 4. Sincronización ejecutivo → nube (cola si no hay internet; la base local sigue siendo la fuente de verdad).
