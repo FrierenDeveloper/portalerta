@@ -32,7 +32,7 @@ Requiere **Android 8.0 o superior**.
 
 1. En GitHub: **Actions → Build APK →** última ejecución exitosa **→ artefacto `PortaAlerta-apk`**.
 2. Descomprimir e instalar `app-release.apk` (Android pedirá permitir instalar apps de esta fuente).
-3. Aceptar el permiso de notificaciones. Las alarmas usan el tipo "alarma de reloj" de Android, que llega a su hora incluso con el ahorro de batería; si un aviso de hoy no llegó (por ejemplo, el teléfono estaba apagado), la app lo emite al volver a funcionar ese mismo día.
+3. Aceptar el permiso de notificaciones. Las alarmas usan el tipo "alarma de reloj" de Android, que llega a su hora incluso con el ahorro de batería (si el teléfono no permite alarmas exactas, la agenda lo avisa y lleva al ajuste para activarlas); si un aviso de hoy no llegó (por ejemplo, el teléfono estaba apagado), la app lo emite al volver a funcionar ese mismo día.
 
 ## Compilar
 

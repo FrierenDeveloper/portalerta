@@ -67,6 +67,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshKeysLost()
+        vm.refreshExactAlarms()
         // Con el bloqueo activo se oculta la app en recientes y se impiden las capturas.
         if (vm.settings.lockEnabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
