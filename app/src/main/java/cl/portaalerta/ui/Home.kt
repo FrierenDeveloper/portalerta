@@ -182,6 +182,7 @@ private fun AgendaTab(vm: MainViewModel, padding: PaddingValues) {
     var mode by vm::agendaMode
     var doneTarget by remember { mutableStateOf<Followup?>(null) }
     Column(Modifier.fillMaxSize().padding(padding)) {
+        if (!vm.exactAlarmsOk) ExactAlarmBanner()
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -429,5 +430,34 @@ private fun SettingsTab(vm: MainViewModel, padding: PaddingValues) {
             Text("  Exportar CSV (sin cifrar)")
         }
         Spacer(Modifier.height(80.dp))
+    }
+}
+
+/** Aviso cuando el teléfono no deja programar alarmas exactas: los recordatorios podrían llegar con atraso. */
+@Composable
+private fun ExactAlarmBanner() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.errorContainer,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                "Los avisos pueden llegar tarde",
+                style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                "El teléfono no deja que PortaAlerta programe alarmas a la hora exacta. " +
+                    "Actívalo en \"Alarmas y recordatorios\" para que cada aviso llegue a su hora.",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+            )
+            TextButton(onClick = {
+                cl.portaalerta.Scheduler.exactAlarmSettings(ctx)?.let {
+                    runCatching { ctx.startActivity(it) }
+                }
+            }) { Text("Activar") }
+        }
     }
 }

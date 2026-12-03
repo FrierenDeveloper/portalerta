@@ -10,7 +10,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -84,10 +86,24 @@ object Scheduler {
         arm(ctx, pi, atMillis)
     }
 
+    /** true si el sistema deja programar alarmas exactas (en Android 12+ depende de un permiso especial). */
+    fun canExact(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(ctx).canScheduleExactAlarms()
+
+    /** Pantalla del sistema para permitir alarmas exactas a esta app (null antes de Android 12). */
+    fun exactAlarmSettings(ctx: Context): Intent? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))
+        } else {
+            null
+        }
+
     /**
      * Las alarmas se programan como "alarma de reloj" (setAlarmClock): Android las trata como una alarma que la persona
-     * espera, así que suenan a su hora incluso en modo ahorro de batería y con el teléfono en reposo profundo (Doze),
-     * y no necesitan el permiso de alarmas exactas. Si el sistema lo impidiera, se usa una alarma normal.
+     * espera, así que suenan a su hora incluso en modo ahorro de batería y con el teléfono en reposo profundo (Doze).
+     * Es una alarma exacta: en Android 12+ necesita el permiso de alarmas exactas (USE_EXACT_ALARM en 13+, que se
+     * concede al instalar; SCHEDULE_EXACT_ALARM en 12, que se puede quitar). Sin permiso se usa una alarma normal,
+     * que puede llegar con atraso; la agenda muestra un aviso para activarlo y AlarmCatchUp cubre lo que falte.
      */
     private fun arm(ctx: Context, pi: PendingIntent, atMillis: Long) {
         val am = alarmManager(ctx)
@@ -96,6 +112,10 @@ object Scheduler {
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        if (!canExact(ctx)) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
+            return
+        }
         try {
             am.setAlarmClock(AlarmManager.AlarmClockInfo(atMillis, show), pi)
         } catch (e: SecurityException) {

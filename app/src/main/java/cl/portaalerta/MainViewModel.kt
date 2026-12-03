@@ -110,6 +110,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         keysLost = false
     }
 
+    /** El sistema deja programar alarmas exactas. Si no, la agenda muestra un aviso para activarlas. */
+    var exactAlarmsOk by mutableStateOf(Scheduler.canExact(app))
+        private set
+
+    /** Se llama al volver a la app: si la persona acaba de dar el permiso, se reprograman las alarmas como exactas. */
+    fun refreshExactAlarms() {
+        val ok = Scheduler.canExact(ctx)
+        if (ok && !exactAlarmsOk) viewModelScope.launch(Dispatchers.IO) { Scheduler.rescheduleAll(ctx) }
+        exactAlarmsOk = ok
+    }
+
     /** Mensaje cuando un guardado falla (para que la pantalla no se quede bloqueada sin explicación). */
     var saveError by mutableStateOf<String?>(null)
 
